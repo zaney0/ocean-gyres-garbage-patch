@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020b18">
+<title>Ocean Gyres & Garbage Patch</title>
+<meta name="description" content="Ocean currents, gyres, and the Great Pacific Garbage Patch: an interactive 3D science project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#020b18; --text:#e6f1ff; --muted:#a9bdd3; --dim:#6f88a3;
+  --line:rgba(148,197,255,.13); --line-2:rgba(148,197,255,.22);
+  --glass:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));
+  --glass-solid:rgba(8,28,52,.72);
+  --teal:#2dd4bf; --teal-2:#5eead4; --cyan:#38bdf8; --navy-700:#1e4b80;
+  --warm:#fb923c; --cold:#38bdf8; --plastic:#fb7185; --amber:#fbbf24; --good:#4ade80;
+  --r:22px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);line-height:1.65;font-size:17px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.12;margin:0 0 .5em;letter-spacing:-.01em}
+h2{font-size:clamp(2rem,4.6vw,3.2rem)}
+h3{font-size:1.3rem}
+p{margin:0 0 1em}
+a{color:var(--teal-2)}
+b,strong{color:#fff}
+img{max-width:100%;display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.grad{background:linear-gradient(100deg,var(--teal-2),var(--cyan) 60%,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ===== ocean depth background ===== */
+#oceanBg{position:fixed;inset:0;z-index:-2;background:#05223f}
+#rays{position:fixed;inset:0 0 auto 0;height:80vh;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(from 180deg at 50% -20%,rgba(180,240,255,.045) 0deg 3deg,transparent 3deg 9deg);
+  -webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent);animation:sway 12s ease-in-out infinite alternate}
+@keyframes sway{from{transform:translateX(-3%) skewX(-3deg)}to{transform:translateX(3%) skewX(3deg)}}
+#bubbles{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#bubbles span{position:absolute;bottom:-40px;border-radius:50%;border:1px solid rgba(180,240,255,.35);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35),rgba(255,255,255,.03) 60%);animation:rise linear infinite}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:.7}100%{transform:translate(30px,-110vh);opacity:0}}
+
+/* ===== progress + nav ===== */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--teal),var(--cyan),#a78bfa);z-index:100;box-shadow:0 0 12px var(--teal)}
+nav.top{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 20px));z-index:90;background:rgba(3,16,32,.62);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 40px -10px rgba(0,0,0,.6)}
+nav.top .in{display:flex;align-items:center;gap:10px;height:56px;padding:0 8px 0 20px}
+.brand{color:#fff;font-family:Fraunces,serif;font-weight:800;text-decoration:none;white-space:nowrap;font-size:1.05rem;display:flex;align-items:center;gap:8px}
+.brand .logo{width:26px;height:26px;border-radius:50%;background:conic-gradient(from 0deg,var(--teal),var(--cyan),#a78bfa,var(--teal));animation:spin 8s linear infinite;-webkit-mask:radial-gradient(circle,transparent 5px,#000 6px);mask:radial-gradient(circle,transparent 5px,#000 6px)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.navlinks{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+.navlinks::-webkit-scrollbar{display:none}
+.navlinks a{color:var(--muted);text-decoration:none;font-size:.85rem;font-weight:600;padding:9px 13px;border-radius:999px;white-space:nowrap;transition:.25s}
+.navlinks a:hover{color:#fff;background:rgba(255,255,255,.07)}
+.navlinks a.active{color:#02141f;background:linear-gradient(135deg,var(--teal-2),var(--cyan));box-shadow:0 0 18px rgba(45,212,191,.45)}
+.btn-src{background:rgba(45,212,191,.12);border:1px solid rgba(94,234,212,.4);color:var(--teal-2);font:700 .82rem Inter;padding:10px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;min-height:40px}
+.btn-src:hover{background:rgba(45,212,191,.22)}
+@media(max-width:640px){.brand .txt{display:none}.btn-src .t{display:none}nav.top .in{padding-left:12px}}
+
+/* ===== depth gauge ===== */
+#gauge{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font:600 .72rem Inter;color:var(--dim);pointer-events:none}
+#gauge .bar{position:relative;width:4px;height:240px;border-radius:4px;background:linear-gradient(#7dd3fc,#0c4a6e 30%,#06213d 70%,#000)}
+#gauge .knob{position:absolute;left:50%;width:14px;height:14px;border-radius:50%;background:var(--teal-2);box-shadow:0 0 14px var(--teal);transform:translate(-50%,-50%)}
+#gauge .d{color:#fff;font-size:.85rem;font-variant-numeric:tabular-nums}
+#gauge .z{color:var(--teal-2);letter-spacing:.08em;text-transform:uppercase;font-size:.62rem}
+@media(max-width:1300px){#gauge{display:none}}
+
+/* ===== hero ===== */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 120%,rgba(45,212,191,.18),transparent 60%),radial-gradient(ellipse at 10% 0%,rgba(56,189,248,.18),transparent 55%)}
+#hero3d{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;z-index:2;padding-top:110px;padding-bottom:90px;width:100%}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;font-weight:800;color:var(--teal-2);margin-bottom:20px;padding:7px 14px;border:1px solid var(--line-2);border-radius:999px;background:rgba(45,212,191,.07);backdrop-filter:blur(6px)}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--teal-2);box-shadow:0 0 10px var(--teal-2);animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.3}}
+.hero h1{font-size:clamp(2.5rem,7.2vw,5.6rem);max-width:13ch;margin-bottom:22px;text-shadow:0 10px 40px rgba(0,0,0,.5)}
+.hero p.lead{font-size:clamp(1.05rem,2vw,1.25rem);color:var(--muted);max-width:56ch}
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px;max-width:900px}
+@media(max-width:760px){.hero-stats{grid-template-columns:1fr 1fr}}
+.hstat{background:rgba(3,20,40,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.hstat b{display:block;font-family:Fraunces,serif;font-size:clamp(1.3rem,3vw,1.9rem);color:var(--teal-2);line-height:1.2}
+.hstat span{font-size:.82rem;color:var(--muted)}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.cta{display:inline-flex;gap:8px;align-items:center;background:linear-gradient(135deg,var(--teal-2),var(--cyan));color:#02141f;font-weight:800;padding:15px 26px;border-radius:999px;text-decoration:none;box-shadow:0 10px 30px -6px rgba(45,212,191,.6);position:relative;overflow:hidden}
+.cta.ghost{background:rgba(255,255,255,.06);color:#fff;box-shadow:none;border:1px solid var(--line-2)}
+.scroll-hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--dim);font-size:.7rem;letter-spacing:.2em;text-transform:uppercase}
+.scroll-hint .m{width:24px;height:38px;border:2px solid var(--dim);border-radius:14px;position:relative}
+.scroll-hint .m::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:8px;border-radius:2px;background:var(--teal-2);transform:translateX(-50%);animation:wheel 1.8s infinite}
+@keyframes wheel{0%{opacity:0;transform:translate(-50%,0)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,12px)}}
+@media(max-height:760px){.scroll-hint{display:none}}
+
+/* ===== sections ===== */
+section{padding:100px 0;position:relative}
+.sec-num{display:inline-flex;align-items:center;gap:10px;font:800 .74rem Inter;letter-spacing:.18em;text-transform:uppercase;color:var(--teal-2);margin-bottom:14px}
+.sec-num::before{content:"";width:28px;height:2px;background:linear-gradient(90deg,var(--teal-2),transparent)}
+.intro{font-size:1.12rem;color:var(--muted);max-width:70ch}
+.muted{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}section{padding:70px 0}}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 50px -25px rgba(0,0,0,.8)}
+.callout{background:linear-gradient(135deg,rgba(45,212,191,.14),rgba(56,189,248,.08));border:1px solid rgba(94,234,212,.3);border-radius:18px;padding:20px 22px;margin:24px 0;color:var(--muted)}
+.callout strong{color:var(--teal-2)}
+.keyterm{font-weight:700;color:#fff;background:linear-gradient(transparent 62%,rgba(45,212,191,.4) 62%)}
+
+/* tilt + glare */
+.tilt{transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .3s;position:relative}
+.tilt.active{transition:transform .08s linear}
+.tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.16),transparent 50%)}
+.tilt.active::after{opacity:1}
+.rip{position:relative;overflow:hidden}
+.ripple{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.35);animation:rip .6s ease-out;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+
+/* figures */
+figure{margin:0;border-radius:var(--r);overflow:hidden;background:var(--glass-solid);border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.9)}
+figure .imgbox{overflow:hidden;position:relative;cursor:zoom-in}
+figure .imgbox::after{content:"⤢ Tap to enlarge";position:absolute;right:10px;bottom:10px;font:700 .7rem Inter;color:#fff;background:rgba(2,11,24,.7);padding:5px 9px;border-radius:999px;opacity:.85}
+figure img{width:100%;height:auto;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+figure:hover img{transform:scale(1.04)}
+figure .vid{position:relative;padding-top:56.25%;background:#000}
+figure .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+figcaption{padding:14px 18px 16px;font-size:.88rem;color:var(--muted);line-height:1.55}
+figcaption .src{display:block;margin-top:7px;font-size:.78rem;color:var(--dim)}
+figcaption .src a{color:var(--teal-2);font-weight:600}
+#lightbox{position:fixed;inset:0;z-index:200;background:rgba(1,6,14,.92);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+#lightbox.on{display:flex;animation:fade .3s}
+#lightbox img{max-width:100%;max-height:86vh;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.8)}
+
+/* steps */
+.steps{display:grid;gap:14px;margin-top:20px}
+.step{display:flex;gap:16px;padding:18px}
+.step .n{flex:none;width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--teal-2),var(--cyan));color:#02141f;display:grid;place-items:center;font-weight:800}
+.step h4{margin:0 0 4px;font-size:1rem;color:#fff}
+.step p{margin:0;font-size:.94rem;color:var(--muted)}
+
+/* ===== globe ===== */
+.globe-shell{display:grid;grid-template-columns:1fr 360px;margin-top:34px;border-radius:28px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(circle at 40% 40%,rgba(30,75,128,.35),rgba(2,11,24,.85) 70%);box-shadow:0 40px 100px -40px rgba(0,0,0,.9)}
+@media(max-width:980px){.globe-shell{grid-template-columns:1fr}}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:16px;border-bottom:1px solid var(--line)}
+.chip{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:10px 16px;font:700 .82rem Inter;cursor:pointer;transition:.25s;min-height:42px}
+.chip:hover{border-color:var(--teal);color:#fff}
+.chip.on{background:linear-gradient(135deg,var(--teal-2),var(--cyan));color:#02141f;border-color:transparent;box-shadow:0 0 20px rgba(45,212,191,.45)}
+.chip.gp.on{background:linear-gradient(135deg,#fda4af,var(--plastic));box-shadow:0 0 20px rgba(251,113,133,.5)}
+#globe{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#globe svg{width:100%;height:auto;display:block;cursor:grab;max-height:74vh}
+#globe svg:active{cursor:grabbing}
+.gctrl{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px}
+.gctrl button{width:44px;height:44px;border-radius:14px;border:1px solid var(--line-2);background:rgba(3,20,40,.7);backdrop-filter:blur(8px);color:#fff;font-size:1.1rem;cursor:pointer;display:grid;place-items:center}
+.gctrl button:hover{border-color:var(--teal)}
+.gctrl button.on{background:rgba(45,212,191,.25);border-color:var(--teal)}
+.ghint{position:absolute;left:16px;bottom:16px;font-size:.75rem;color:var(--dim);pointer-events:none}
+.land{fill:#2d6a8e;stroke:#7fb6dd;stroke-width:.6;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.grat{fill:none;stroke:rgba(160,210,255,.08);stroke-width:.6}
+.gyre-hit{fill:rgba(45,212,191,.08);stroke:none;cursor:pointer;transition:fill .25s}
+.gyre-hit:hover,.gyre-hit.sel{fill:rgba(45,212,191,.22)}
+.gyre-hit:focus{outline:none;fill:rgba(45,212,191,.28)}
+.gyre-flow{fill:none;stroke:var(--teal-2);stroke-width:2.2;stroke-dasharray:9 8;pointer-events:none;opacity:.8;animation:flow 1.8s linear infinite;filter:drop-shadow(0 0 3px rgba(94,234,212,.8))}
+.gyre-flow.sel{stroke-width:3.4;opacity:1}
+@keyframes flow{to{stroke-dashoffset:-34}}
+.glabel{fill:#fff;font:800 12px Inter;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:rgba(2,11,24,.9);stroke-width:4px}
+.cur{fill:none;stroke-width:5;stroke-linecap:round;pointer-events:none;opacity:0;transition:opacity .35s}
+.cur.show{opacity:1}
+.clabel{font:700 10.5px Inter;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:rgba(2,11,24,.95);stroke-width:4px;pointer-events:none;opacity:0;transition:opacity .35s}
+.clabel.show{opacity:1}
+.gpgp{fill:url(#hatch);stroke:var(--plastic);stroke-width:1.8;stroke-dasharray:4 3;cursor:pointer}
+.gpgp-pulse{fill:none;stroke:var(--plastic);stroke-width:2;animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center;pointer-events:none}
+@keyframes pulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+.gplabel{fill:#fecdd3;font:800 11px Inter;text-anchor:middle;paint-order:stroke;stroke:rgba(2,11,24,.95);stroke-width:4px;pointer-events:none}
+.plabel{fill:#a9bdd3;font:600 10px Inter;paint-order:stroke;stroke:rgba(2,11,24,.95);stroke-width:3px;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:14px 16px;border-top:1px solid var(--line);font-size:.78rem;color:var(--dim)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.panel{background:rgba(3,16,32,.55);padding:24px;border-left:1px solid var(--line);display:flex;flex-direction:column}
+@media(max-width:980px){.panel{border-left:0;border-top:1px solid var(--line)}}
+.panel .hint{color:var(--muted);font-size:.93rem}
+.panel h3{color:#fff;margin-bottom:6px}
+.panel .meta{font-size:.82rem;color:var(--teal-2);font-weight:700;margin-bottom:14px}
+.panel ol{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:10px}
+.panel li{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:11px 13px;animation:slidein .45s both}
+.panel li:nth-child(2){animation-delay:.06s}.panel li:nth-child(3){animation-delay:.12s}.panel li:nth-child(4){animation-delay:.18s}
+@keyframes slidein{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.panel li .nm{font-weight:700;color:#fff;display:flex;align-items:center;gap:8px;font-size:.95rem}
+.panel li .ds{font-size:.83rem;color:var(--muted);margin-top:3px;line-height:1.45}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.tag{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:999px;margin-left:auto}
+.tag.w{background:rgba(251,146,60,.16);color:#fdba74}
+.tag.c{background:rgba(56,189,248,.16);color:#7dd3fc}
+.tag.n{background:rgba(169,189,211,.14);color:#cbd5e1}
+
+/* gyre cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;margin-top:24px}
+.gcard{padding:22px;cursor:pointer;border-radius:var(--r)}
+.gcard h4{font-family:Fraunces,serif;font-size:1.2rem;margin:0 0 4px;color:#fff}
+.gcard .rot{font-size:.78rem;font-weight:700;color:var(--teal-2);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.gcard .rot .sp{display:inline-block;animation:spin 4s linear infinite}
+.gcard .rot .sp.ccw{animation-direction:reverse}
+.gcard ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.gcard li{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted)}
+.gcard .goto{margin-top:16px;font-size:.8rem;font-weight:700;color:var(--teal-2)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:34px 0}
+.stat{padding:24px;border-radius:var(--r)}
+.stat b{display:block;font-family:Fraunces,serif;font-size:2.2rem;line-height:1.1}
+.stat span{font-size:.88rem;color:var(--muted)}
+
+/* compare */
+.compare{padding:24px}
+.compare .row{display:grid;grid-template-columns:140px 1fr 120px;gap:12px;align-items:center;margin:14px 0;font-size:.9rem;color:var(--muted)}
+@media(max-width:560px){.compare .row{grid-template-columns:1fr;gap:4px}.compare .val{text-align:left!important}}
+.compare .bar{height:24px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden}
+.compare .bar i{display:block;height:100%;width:0;border-radius:8px;transition:width 1.6s cubic-bezier(.2,.8,.2,1)}
+.compare .val{font-weight:700;color:#fff;text-align:right}
+
+/* flip cards */
+.flips{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:20px}
+.flip{perspective:1000px;height:250px;cursor:pointer;outline:none}
+.flip .inner{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .inner{transform:rotateY(180deg)}
+.flip .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--r);padding:20px;display:flex;flex-direction:column}
+.flip .front{background:linear-gradient(160deg,rgba(45,212,191,.16),rgba(56,189,248,.06) 60%,rgba(255,255,255,.02));border:1px solid var(--line-2);justify-content:space-between}
+.flip .front .ic{font-size:2.4rem;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5))}
+.flip .front h4{margin:0;font-family:Fraunces,serif;font-size:1.15rem;color:#fff}
+.flip .front small{color:var(--teal-2);font-weight:700;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}
+.flip .back{transform:rotateY(180deg);background:linear-gradient(160deg,#0b2d52,#061a33);border:1px solid rgba(94,234,212,.35);font-size:.9rem;color:var(--muted);overflow:auto;justify-content:center}
+.flip .back b{color:var(--teal-2)}
+.flip:focus-visible .inner{outline:2px solid var(--teal);border-radius:var(--r)}
+
+/* composition */
+.split{display:flex;height:46px;border-radius:12px;overflow:hidden;font-size:.78rem;font-weight:800;color:#fff}
+.split div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;padding:0 6px}
+.split-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.82rem;color:var(--muted);margin-top:8px}
+.split-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.impact-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.impact-list li{padding:16px 18px;color:var(--muted)}
+
+/* timeline */
+.tl-track{display:flex;justify-content:space-between;position:relative;margin:34px 0 22px}
+.tl-track::before{content:"";position:absolute;left:10%;right:10%;top:26px;height:3px;background:rgba(255,255,255,.12);border-radius:3px}
+.tl-fill{position:absolute;left:10%;top:26px;height:3px;background:linear-gradient(90deg,var(--teal-2),var(--plastic));transition:width .5s;width:0;border-radius:3px;box-shadow:0 0 10px var(--teal)}
+.tl-btn{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;color:var(--dim);cursor:pointer;font:700 .76rem Inter;width:20%;text-align:center;padding:0}
+.tl-btn .c{width:54px;height:54px;border-radius:50%;background:#0a2442;border:2px solid var(--line-2);display:grid;place-items:center;font-size:1.35rem;transition:.3s}
+.tl-btn.on{color:#fff}
+.tl-btn.on .c{border-color:var(--teal-2);background:#0e3a63;box-shadow:0 0 0 7px rgba(45,212,191,.13),0 0 24px rgba(45,212,191,.4)}
+@media(max-width:560px){.tl-btn{font-size:.62rem}.tl-btn .c{width:44px;height:44px;font-size:1.1rem}.tl-track::before,.tl-fill{top:21px}}
+.tl-card{padding:26px;min-height:200px;touch-action:pan-y;user-select:none}
+.tl-card h4{margin:0 0 8px;color:var(--teal-2);font-size:1.15rem}
+.tl-card p{margin:0;color:var(--muted)}
+.tl-card .swipe{font-size:.75rem;color:var(--dim);margin-top:14px}
+.particles{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px;min-height:34px;align-items:center}
+.particles span{display:inline-block;background:var(--plastic);border-radius:3px;box-shadow:0 0 6px rgba(251,113,133,.6);animation:pop .4s both}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;margin-top:30px}
+.ccard{padding:24px}
+.ccard .ic{font-size:2rem;margin-bottom:10px;display:block}
+.ccard h3{font-size:1.15rem;color:#fff}
+.ccard p{margin:0;color:var(--muted);font-size:.94rem}
+
+/* tabs */
+.tabs{position:relative;display:inline-flex;gap:4px;margin:26px 0;padding:5px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);flex-wrap:wrap;max-width:100%}
+.tab{position:relative;z-index:1;background:none;border:0;border-radius:999px;padding:11px 18px;font:700 .9rem Inter;cursor:pointer;color:var(--muted);min-height:44px;transition:color .3s}
+.tab.on{color:#02141f}
+.tab-ind{position:absolute;z-index:0;border-radius:999px;background:linear-gradient(135deg,var(--teal-2),var(--cyan));transition:all .4s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 18px rgba(45,212,191,.4)}
+@media(max-width:480px){.tab{padding:10px 12px;font-size:.82rem}}
+.tabpane{display:none}
+.tabpane.on{display:grid;animation:fade .5s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* food chain */
+.chain{display:flex;flex-direction:column;gap:6px}
+.link{display:flex;align-items:center;gap:14px;padding:11px 14px;cursor:pointer;transition:transform .3s,border-color .3s,box-shadow .3s}
+.link.on{border-color:var(--plastic);transform:scale(1.03);box-shadow:0 0 30px -6px rgba(251,113,133,.5)}
+.link .e{font-size:1.7rem;width:42px;text-align:center}
+.link .t{flex:1}
+.link .t b{display:block;font-size:.95rem}
+.link .t small{color:var(--dim);font-size:.8rem}
+.tox{display:flex;gap:3px;flex-wrap:wrap;width:116px;justify-content:flex-end}
+.tox i{width:7px;height:7px;border-radius:50%;background:var(--plastic);box-shadow:0 0 5px var(--plastic)}
+.arrow-down{text-align:center;color:var(--dim);font-size:.76rem;line-height:1}
+.chain-info{margin-top:14px;min-height:48px;font-size:.9rem;color:var(--muted)}
+
+/* ===== game ===== */
+.game{margin-top:30px;border-radius:28px;overflow:hidden;border:1px solid var(--line-2);position:relative;box-shadow:0 40px 100px -40px rgba(0,0,0,.9)}
+.game canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 16px;background:rgba(3,16,32,.85);border-bottom:1px solid var(--line)}
+@media(max-width:560px){.hud{grid-template-columns:1fr 1fr}}
+.hud div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.hud b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums;color:#fff}
+.hud span{font-size:.68rem;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.overlay{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,11,24,.62);backdrop-filter:blur(4px);text-align:center}
+.overlay.hide{display:none}
+.overlay .box{max-width:460px}
+.overlay h3{font-size:1.5rem}
+.overlay p{color:var(--muted);font-size:.95rem}
+.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--teal-2),var(--cyan));color:#02141f;border:0;font:800 1rem Inter;padding:14px 26px;border-radius:999px;cursor:pointer;box-shadow:0 10px 30px -6px rgba(45,212,191,.6);min-height:48px}
+
+/* pledge */
+.pledge{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:24px}
+.pledge label{display:flex;gap:12px;align-items:flex-start;padding:15px 16px;cursor:pointer;transition:.3s;font-size:.93rem;border-radius:16px;background:var(--glass);border:1px solid var(--line);min-height:56px}
+.pledge label:hover{border-color:var(--teal)}
+.pledge input{appearance:none;-webkit-appearance:none;flex:none;margin:2px 0 0;width:24px;height:24px;border-radius:8px;border:2px solid var(--line-2);display:grid;place-items:center;transition:.25s;background:rgba(255,255,255,.03)}
+.pledge input:checked{background:linear-gradient(135deg,var(--teal-2),var(--cyan));border-color:transparent}
+.pledge input:checked::after{content:"✓";color:#02141f;font-weight:900;font-size:.85rem}
+.pledge label.done{background:linear-gradient(135deg,rgba(45,212,191,.18),rgba(56,189,248,.08));border-color:rgba(94,234,212,.5)}
+.pledge small{color:var(--dim);font-size:.84rem}
+.meter{margin-top:22px;background:rgba(255,255,255,.07);border-radius:999px;height:14px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal-2),var(--cyan),#a78bfa);transition:width .5s;box-shadow:0 0 14px var(--teal)}
+.meter-txt{font-size:.88rem;color:var(--muted);margin-top:8px}
+.burst{position:fixed;pointer-events:none;z-index:300;border-radius:50%;border:1px solid rgba(180,240,255,.8);background:radial-gradient(circle at 30% 30%,#fff,rgba(94,234,212,.3));animation:burst .9s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+
+/* quiz */
+.quiz{padding:26px}
+.quiz .q{font-weight:700;color:#fff;margin-bottom:14px;font-size:1.08rem}
+.quiz .opts{display:grid;gap:10px}
+.quiz .opts button{text-align:left;background:rgba(255,255,255,.04);border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;font:600 .95rem Inter;cursor:pointer;color:var(--text);min-height:50px;transition:.2s}
+.quiz .opts button:hover:not(:disabled){border-color:var(--teal);background:rgba(45,212,191,.08)}
+.quiz .opts button.right{background:rgba(74,222,128,.14);border-color:var(--good);color:#bbf7d0}
+.quiz .opts button.wrong{background:rgba(251,113,133,.14);border-color:var(--plastic);color:#fecdd3;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.quiz .fb{margin-top:14px;font-size:.92rem;color:var(--muted);min-height:1.5em}
+.quiz .qnav{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:.85rem;color:var(--dim);gap:10px}
+.qdots{display:flex;gap:6px}
+.qdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.15)}
+.qdots i.ok{background:var(--good)}.qdots i.no{background:var(--plastic)}.qdots i.cur{background:var(--teal-2);box-shadow:0 0 8px var(--teal)}
+
+/* sources */
+.srclist{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.srclist li{counter-increment:s;position:relative;padding:13px 14px 13px 52px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}
+.srclist li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:8px;background:rgba(45,212,191,.15);color:var(--teal-2);font-size:.75rem;font-weight:800;display:grid;place-items:center}
+.srch{margin:26px 0 10px;font-size:.76rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal-2)}
+dialog{border:1px solid var(--line-2);border-radius:24px;max-width:780px;width:calc(100% - 24px);max-height:86vh;padding:0;background:#041427;color:var(--text);box-shadow:0 40px 100px rgba(0,0,0,.7)}
+dialog[open]{animation:fade .35s}
+dialog::backdrop{background:rgba(1,6,14,.75);backdrop-filter:blur(6px)}
+dialog .dh{position:sticky;top:0;background:rgba(4,20,39,.95);backdrop-filter:blur(10px);padding:18px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);z-index:1}
+dialog .dh h3{margin:0}
+dialog .dh button{background:rgba(255,255,255,.08);border:0;color:#fff;width:42px;height:42px;border-radius:50%;font-size:1.3rem;cursor:pointer}
+dialog .db{padding:6px 22px 22px}
+
+footer{padding:60px 0 80px;color:var(--dim);font-size:.88rem;text-align:center;border-top:1px solid var(--line)}
+footer b{color:#fff}
+
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="oceanBg"></div><div id="rays"></div><div id="bubbles"></div>
+<div id="progress"></div>
+
+<nav class="top">
+  <div class="in">
+    <a href="#top" class="brand"><span class="logo"></span><span class="txt">Ocean<span class="grad">Currents</span></span></a>
+    <div class="navlinks" id="navlinks">
+      <a href="#gyres">Gyres</a>
+      <a href="#globe-sec">Globe</a>
+      <a href="#location">GPGP</a>
+      <a href="#garbage">Garbage</a>
+      <a href="#time">Over Time</a>
+      <a href="#impacts">Impacts</a>
+      <a href="#cleanup">Cleanup</a>
+      <a href="#game-sec">Play</a>
+      <a href="#prevent">Prevention</a>
+      <a href="#sources">Sources</a>
+    </div>
+    <button class="btn-src" id="openSrc" aria-label="Open sources">📚 <span class="t">Sources</span></button>
+  </div>
+</nav>
+
+<div id="gauge" aria-hidden="true"><span class="z" id="gzone">Sunlight zone</span><span class="d" id="gdepth">0 m</span><div class="bar"><div class="knob" id="gknob"></div></div></div>
+
+<!-- HERO -->
+<header class="hero" id="top">
+  <canvas id="hero3d" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow"><i></i>Earth Science Project</div>
+    <h1>Ocean Currents, Gyres &amp; the <span class="grad">Great Pacific Garbage Patch</span></h1>
+    <p class="lead">Five giant, slow-spinning ocean whirlpools move water, heat and life around our planet. They also trap the trash we throw away. Dive in to see how gyres work, where the garbage patch is, and what we can do about it.</p>
+    <div class="hero-stats">
+      <div class="hstat"><b>5</b><span>major ocean gyres</span></div>
+      <div class="hstat"><b>~1.6M km²</b><span>estimated GPGP area</span></div>
+      <div class="hstat"><b>~1.8 trillion</b><span>pieces of plastic</span></div>
+      <div class="hstat"><b>~80,000 t</b><span>of floating plastic</span></div>
+    </div>
+    <div class="cta-row">
+      <a class="cta rip" href="#gyres">Start the dive ↓</a>
+      <a class="cta ghost rip" href="#globe-sec">🌍 Spin the globe</a>
+    </div>
+  </div>
+  <div class="scroll-hint"><div class="m"></div>Scroll to dive</div>
+</header>
+
+<!-- 1. GYRES -->
+<section id="gyres">
+  <div class="wrap">
+    <div class="sec-num">Part 1 · Ocean Gyres &amp; Currents</div>
+    <h2>What is an <span class="grad">ocean gyre</span>?</h2>
+    <div class="grid2">
+      <div class="reveal">
+        <div class="callout">
+          <strong>Definition:</strong> An <span class="keyterm">ocean gyre</span> is a large system of rotating ocean currents. Several surface currents connect end-to-end to form one huge loop that can span an entire ocean basin.
+        </div>
+        <p class="muted">An <span class="keyterm">ocean current</span> is a continuous, directed movement of seawater. Surface currents (the top ~400 m of the ocean) are driven mainly by <b>wind</b>. A gyre is not a separate thing from currents. It <i>is</i> currents, usually <b>four major ones</b>, linked into a closed circle.</p>
+        <p class="muted">Gyres in the <b>Northern Hemisphere spin clockwise</b>. Gyres in the <b>Southern Hemisphere spin counter-clockwise</b>. Each gyre has a fast, narrow, warm current on its western side (like the Gulf Stream) and a slower, wider, cold current on its eastern side.</p>
+        <h3 style="margin-top:30px">How gyres form</h3>
+        <div class="steps">
+          <div class="step glass tilt"><div class="n">1</div><div><h4>Global winds push the water</h4><p>Near the equator the <b>trade winds</b> blow from east to west. In the mid-latitudes the <b>westerlies</b> blow from west to east. Friction between wind and water drags the surface ocean along.</p></div></div>
+          <div class="step glass tilt"><div class="n">2</div><div><h4>The Coriolis effect deflects it</h4><p>Because Earth rotates, moving water is deflected <b>to the right in the Northern Hemisphere</b> and <b>to the left in the Southern Hemisphere</b>. This bends straight currents into curves and, through Ekman transport, piles water toward the gyre's center.</p></div></div>
+          <div class="step glass tilt"><div class="n">3</div><div><h4>Continents block and redirect the flow</h4><p>When currents hit a continent they're forced to turn north or south along the coast. This closes the loop into a basin-wide circle of currents: a gyre.</p></div></div>
+        </div>
+      </div>
+      <div class="reveal" style="display:grid;gap:22px">
+        <figure class="tilt">
+          <svg viewBox="0 0 420 300" role="img" aria-labelledby="cortitle" style="display:block;width:100%;height:auto">
+            <title id="cortitle">Diagram: wind belts and the Coriolis effect create clockwise gyres in the north and counter-clockwise gyres in the south</title>
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5eead4"/></marker>
+              <marker id="aw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#fbbf24"/></marker>
+              <radialGradient id="corbg" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#0d3a66"/><stop offset="1" stop-color="#041427"/></radialGradient>
+            </defs>
+            <rect width="420" height="300" fill="url(#corbg)"/>
+            <line x1="20" y1="150" x2="400" y2="150" stroke="#fff" stroke-opacity=".35" stroke-dasharray="4 4"/>
+            <text x="398" y="144" fill="#cbd5e1" font-size="10" text-anchor="end" font-family="Inter">Equator</text>
+            <g stroke="#fbbf24" stroke-width="2" marker-end="url(#aw)">
+              <line x1="90" y1="30" x2="170" y2="30"/><line x1="250" y1="30" x2="330" y2="30"/>
+              <line x1="170" y1="122" x2="90" y2="122"/><line x1="330" y1="122" x2="250" y2="122"/>
+              <line x1="170" y1="178" x2="90" y2="178"/><line x1="330" y1="178" x2="250" y2="178"/>
+              <line x1="90" y1="270" x2="170" y2="270"/><line x1="250" y1="270" x2="330" y2="270"/>
+            </g>
+            <text x="210" y="22" fill="#fbbf24" font-size="10" text-anchor="middle" font-family="Inter" font-weight="700">Westerlies →</text>
+            <text x="210" y="116" fill="#fbbf24" font-size="10" text-anchor="middle" font-family="Inter" font-weight="700">← Trade winds</text>
+            <text x="210" y="192" fill="#fbbf24" font-size="10" text-anchor="middle" font-family="Inter" font-weight="700">← Trade winds</text>
+            <text x="210" y="286" fill="#fbbf24" font-size="10" text-anchor="middle" font-family="Inter" font-weight="700">Westerlies →</text>
+            <path class="gyre-flow" d="M140,48 C230,40 300,50 300,76 C300,100 230,108 140,104 C100,100 90,52 140,48" marker-end="url(#ah)"/>
+            <text x="210" y="80" fill="#fff" font-size="11.5" text-anchor="middle" font-family="Inter" font-weight="800">Clockwise ↻</text>
+            <text x="210" y="94" fill="#a9bdd3" font-size="9.5" text-anchor="middle" font-family="Inter">deflected RIGHT</text>
+            <path class="gyre-flow" d="M140,196 C230,192 300,200 300,224 C300,250 230,260 140,252 C90,248 100,200 140,196" marker-end="url(#ah)"/>
+            <text x="210" y="222" fill="#fff" font-size="11.5" text-anchor="middle" font-family="Inter" font-weight="800">Counter-clockwise ↺</text>
+            <text x="210" y="236" fill="#a9bdd3" font-size="9.5" text-anchor="middle" font-family="Inter">deflected LEFT</text>
+            <text x="24" y="80" fill="#cbd5e1" font-size="10" font-family="Inter">N. Hemisphere</text>
+            <text x="24" y="222" fill="#cbd5e1" font-size="10" font-family="Inter">S. Hemisphere</text>
+          </svg>
+          <figcaption>Diagram showing how opposite-blowing wind belts (yellow) and the Coriolis effect set up a clockwise gyre in the Northern Hemisphere and a counter-clockwise gyre in the Southern Hemisphere.
+            <span class="src">Source: original animated diagram made for this project, based on <a href="https://oceanservice.noaa.gov/education/tutorial_currents/04currents1.html" target="_blank" rel="noopener">NOAA Ocean Service, "Surface Ocean Currents" tutorial</a>.</span></figcaption>
+        </figure>
+        <figure>
+          <div class="imgbox"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Oceanic_gyres.png?width=1200" alt="NOAA world map showing the five major ocean gyres" loading="lazy"></div>
+          <figcaption>NOAA map of the five major ocean gyres: North Pacific, South Pacific, North Atlantic, South Atlantic and Indian Ocean. Each is bordered by a strong western boundary current and a weaker, broad eastern boundary current.
+            <span class="src">Source: NOAA (public domain), via <a href="https://commons.wikimedia.org/wiki/File:Oceanic_gyres.png" target="_blank" rel="noopener">Wikimedia Commons: File:Oceanic_gyres.png</a>.</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GLOBE -->
+<section id="globe-sec">
+  <div class="wrap">
+    <div class="sec-num">Interactive 3D Globe</div>
+    <h2>The 5 major gyres &amp; their <span class="grad">currents</span></h2>
+    <p class="intro"><b>Drag or swipe to spin the globe.</b> Tap any glowing gyre (or a button) to fly to it and light up its <b>four major surface currents</b>. The red hatched zone is the Great Pacific Garbage Patch.</p>
+    <div class="globe-shell">
+      <div>
+        <div class="toolbar" id="chips"></div>
+        <div id="globe" aria-label="Interactive 3D globe of ocean gyres">
+          <div class="gctrl">
+            <button id="zin" aria-label="Zoom in">＋</button>
+            <button id="zout" aria-label="Zoom out">－</button>
+            <button id="spinBtn" class="on" aria-label="Toggle auto-rotate" title="Auto-rotate">⟳</button>
+          </div>
+          <div class="ghint">👆 Drag to rotate · tap a gyre</div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--teal-2)"></i>Gyre rotation</span>
+          <span><i style="background:var(--warm)"></i>Warm current</span>
+          <span><i style="background:var(--cold)"></i>Cold current</span>
+          <span><i style="background:#cbd5e1"></i>Mixed / transitional</span>
+          <span><i style="background:var(--plastic)"></i>Garbage patch</span>
+        </div>
+      </div>
+      <aside class="panel" id="panel" aria-live="polite">
+        <h3>Pick a gyre 🌀</h3>
+        <p class="hint">Tap any of the five glowing loops on the globe, or use the buttons above. The globe will fly to that gyre, and its four boundary currents will light up and be listed here.</p>
+        <p class="hint">Tip: tap <b style="color:#fda4af">⚠ Garbage Patch</b> to find the Great Pacific Garbage Patch.</p>
+      </aside>
+    </div>
+
+    <h3 style="margin-top:70px">Quick reference: every gyre's 4 currents</h3>
+    <p class="intro" style="font-size:1rem">Tap a card to fly to that gyre on the globe.</p>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<!-- 2. GPGP LOCATION -->
+<section id="location">
+  <div class="wrap">
+    <div class="sec-num">Part 2 · The Great Pacific Garbage Patch</div>
+    <h2>Where exactly <span class="grad">is it</span>?</h2>
+    <div class="grid2">
+      <div class="reveal">
+        <p class="intro">The <b>Great Pacific Garbage Patch (GPGP)</b> sits inside the <b>North Pacific Subtropical Gyre</b>, in the open ocean <b>between Hawaiʻi and California</b>, roughly <b>135°W–155°W and 35°N–42°N</b>.</p>
+        <p class="muted">It is part of a larger system. Scientists describe an <b>Eastern Garbage Patch</b> (the one usually called the GPGP, between Hawaiʻi and California) and a <b>Western Garbage Patch</b> near Japan. These are linked by the <b>North Pacific Subtropical Convergence Zone</b>, a band where warm southern water meets cooler northern water and floating debris collects.</p>
+        <div class="callout"><strong>Why here?</strong> The four currents of the North Pacific Gyre (Kuroshio, North Pacific, California and North Equatorial) circle clockwise. Ekman transport pushes surface water and anything floating in it toward the calm center of the gyre, where currents are weak and winds are light. Trash drifts in and has no easy way out.</div>
+        <p class="muted">It is <b>not</b> a solid island of trash you could walk on. It's more like a <b>"plastic soup"</b>: mostly small, scattered pieces that are hard to see from a boat and nearly impossible to see from a satellite.</p>
+      </div>
+      <figure class="reveal">
+        <div class="imgbox"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Pacific-garbage-patch-map_2010_noaamdp.jpg?width=1200" alt="NOAA map of marine debris accumulation zones in the North Pacific" loading="lazy"></div>
+        <figcaption>NOAA map of where marine debris collects in the North Pacific: the Eastern Garbage Patch (between Hawaiʻi and California), the Western Garbage Patch (near Japan) and the Subtropical Convergence Zone connecting them.
+          <span class="src">Source: NOAA Marine Debris Program (public domain), via <a href="https://commons.wikimedia.org/wiki/File:Pacific-garbage-patch-map_2010_noaamdp.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>. Original: <a href="https://marinedebris.noaa.gov/discover-issue/trash-talk/garbage-patches" target="_blank" rel="noopener">NOAA Marine Debris Program</a>.</span></figcaption>
+      </figure>
+    </div>
+
+    <h2 style="margin-top:90px" id="size">How <span class="grad">big</span> is it?</h2>
+    <div class="stats">
+      <div class="stat glass tilt reveal"><b class="grad">~1.6M km²</b><span>surface area (about 620,000 sq mi)</span></div>
+      <div class="stat glass tilt reveal"><b class="grad">2× Texas</b><span>or about 3× the size of France</span></div>
+      <div class="stat glass tilt reveal"><b class="grad">~80,000 t</b><span>of floating plastic (2018 estimate)</span></div>
+      <div class="stat glass tilt reveal"><b class="grad">~1.8 trillion</b><span>individual plastic pieces</span></div>
+    </div>
+    <div class="compare glass reveal" id="compare">
+      <h3 style="font-size:1.1rem">Size comparison (area)</h3>
+      <div class="row"><span>Garbage Patch</span><div class="bar"><i data-w="100" style="background:linear-gradient(90deg,#fda4af,var(--plastic))"></i></div><span class="val">~1,600,000 km²</span></div>
+      <div class="row"><span>Texas</span><div class="bar"><i data-w="43.5" style="background:linear-gradient(90deg,#60a5fa,#2563eb)"></i></div><span class="val">~696,000 km²</span></div>
+      <div class="row"><span>France</span><div class="bar"><i data-w="40.2" style="background:linear-gradient(90deg,var(--teal-2),var(--teal))"></i></div><span class="val">~644,000 km²</span></div>
+      <div class="row"><span>California</span><div class="bar"><i data-w="26.4" style="background:linear-gradient(90deg,#c4b5fd,#8b5cf6)"></i></div><span class="val">~424,000 km²</span></div>
+      <p style="font-size:.8rem;color:var(--dim);margin:10px 0 0">Bars drawn to scale. The GPGP figure is an estimate from the 2018 Lebreton et al. study (The Ocean Cleanup).</p>
+    </div>
+
+    <h3 style="margin-top:60px">Why is it so hard to measure precisely?</h3>
+    <p class="intro" style="font-size:1rem">Tap a card to flip it.</p>
+    <div class="flips" id="flips"></div>
+  </div>
+</section>
+
+<!-- GARBAGE TYPE -->
+<section id="garbage">
+  <div class="wrap">
+    <div class="sec-num">Main Type of Garbage</div>
+    <h2>It's almost all <span class="grad">plastic</span></h2>
+    <div class="grid2">
+      <div class="reveal">
+        <p class="intro">More than <b>99% of the floating debris</b> collected in the GPGP is <b>plastic</b>. Plastic is light, floats, and lasts for decades, so it's exactly the kind of trash a gyre can trap.</p>
+        <ul class="impact-list">
+          <li class="glass tilt"><b>🎣 Abandoned fishing gear ("ghost nets"):</b> nets, lines and ropes lost or dumped at sea. They make up an estimated <b>46% or more of the patch's mass</b>.</li>
+          <li class="glass tilt"><b>🔬 Microplastics:</b> pieces smaller than 5 mm. They make up about <b>94% of the number of pieces</b>, even though they are only about 8% of the mass.</li>
+          <li class="glass tilt"><b>🧴 Hard plastics &amp; packaging:</b> bottles, crates, containers, bottle caps and foam fragments.</li>
+        </ul>
+        <div style="display:grid;gap:18px;margin-top:30px">
+          <div>
+            <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">By <u>number of pieces</u></div>
+            <div class="split"><div style="width:94%;background:linear-gradient(90deg,#fda4af,var(--plastic))">Microplastics 94%</div><div style="width:6%;background:var(--navy-700)"></div></div>
+          </div>
+          <div>
+            <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">By <u>mass (weight)</u></div>
+            <div class="split"><div style="width:46%;background:linear-gradient(90deg,#fcd34d,var(--amber));color:#422006">Fishing nets ≥46%</div><div style="width:46%;background:var(--navy-700)">Other larger plastics</div><div style="width:8%;background:var(--plastic)">8%</div></div>
+            <div class="split-legend"><span><i style="background:var(--plastic)"></i>Microplastics</span><span><i style="background:var(--amber)"></i>Ghost nets &amp; fishing gear</span><span><i style="background:var(--navy-700)"></i>Meso/macro/mega plastics</span></div>
+          </div>
+          <p style="font-size:.8rem;color:var(--dim);margin:0">Approximate figures from Lebreton et al. (2018), <i>Scientific Reports</i>.</p>
+        </div>
+      </div>
+      <div style="display:grid;gap:22px" class="reveal">
+        <figure>
+          <div class="imgbox"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Microplastics_in_Mljet_National_Park_in_Croatia_(48738883061).jpg?width=1000" alt="Many small colorful microplastic fragments" loading="lazy"></div>
+          <figcaption>Small fragments of microplastic collected from a shoreline. Pieces like these make up most of the items in the garbage patch.
+            <span class="src">Source: "Microplastics in Mljet National Park in Croatia" by dronepicr (CC BY 2.0), via <a href="https://commons.wikimedia.org/wiki/File:Microplastics_in_Mljet_National_Park_in_Croatia_(48738883061).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</span></figcaption>
+        </figure>
+        <figure>
+          <div class="imgbox"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Marine_debris_on_Hawaiian_coast.jpg" alt="Plastic marine debris washed up on a Hawaiian beach" loading="lazy"></div>
+          <figcaption>Plastic marine debris washed ashore in Hawaiʻi. The North Pacific Gyre regularly delivers trash from the garbage patch onto Hawaiian beaches.
+            <span class="src">Source: NOAA Marine Debris Program (public domain), via <a href="https://commons.wikimedia.org/wiki/File:Marine_debris_on_Hawaiian_coast.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OVER TIME -->
+<section id="time">
+  <div class="wrap">
+    <div class="sec-num">What Happens Over Time</div>
+    <h2>Plastic doesn't go away. It just gets <span class="grad">smaller</span>.</h2>
+    <p class="intro">Plastic doesn't <b>biodegrade</b>: bacteria and fungi can't break it down into natural substances. Instead, sunlight causes <span class="keyterm">photodegradation</span>. UV rays make the plastic brittle, and waves break it into smaller and smaller pieces. <b>Tap each stage, or swipe the card.</b></p>
+    <div class="tl-track" id="tlTrack"><div class="tl-fill" id="tlFill"></div></div>
+    <div class="tl-card glass" id="tlCard"></div>
+    <div class="cols3" style="margin-top:44px">
+      <div class="ccard glass tilt reveal"><span class="ic">♾️</span><h3>It persists for centuries</h3><p>Plastic pieces can last <b>hundreds of years</b>. They break into micro- and even nano-plastics but never truly disappear.</p></div>
+      <div class="ccard glass tilt reveal"><span class="ic">🧪</span><h3>It absorbs toxins</h3><p>Plastic acts like a sponge for <b>persistent organic pollutants (POPs)</b> such as PCBs and DDT already in seawater. Toxins on plastic can be many times more concentrated than in the surrounding water.</p></div>
+      <div class="ccard glass tilt reveal"><span class="ic">🦐</span><h3>It enters the food web</h3><p>Tiny pieces are the same size as <b>plankton</b>, so filter feeders and small fish eat them. This puts plastic and its toxins at the <b>base of the food web</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- IMPACTS -->
+<section id="impacts">
+  <div class="wrap">
+    <div class="sec-num">Ecosystem Impacts</div>
+    <h2>How it harms <span class="grad">ocean life</span></h2>
+    <p class="intro">The garbage patch affects every level of the marine ecosystem, from microscopic algae to whales and, eventually, people.</p>
+    <div class="tabs" role="tablist" id="tabs">
+      <span class="tab-ind" id="tabInd"></span>
+      <button class="tab on" data-tab="animals" role="tab">🐢 Animals</button>
+      <button class="tab" data-tab="plants" role="tab">🌿 Plants &amp; algae</button>
+      <button class="tab" data-tab="chain" role="tab">🔗 Food chains</button>
+    </div>
+
+    <div class="tabpane grid2 on" id="tab-animals">
+      <ul class="impact-list">
+        <li class="glass"><b>Entanglement.</b> Sea turtles, seals, dolphins, whales and seabirds get caught in ghost nets and ropes. They can drown, be strangled, or be unable to swim and hunt. Ghost nets keep "fishing" for years after they are lost.</li>
+        <li class="glass"><b>Ingestion &amp; starvation.</b> Animals mistake plastic for food: sea turtles confuse bags with jellyfish, and seabirds pick up floating plastic. Plastic fills their stomachs, so they feel full but get no nutrition and <b>starve</b>. It can also cause blockages and internal injuries.</li>
+        <li class="glass"><b>Feeding chicks.</b> Laysan albatross parents skim the ocean surface near the patch and accidentally feed plastic to their chicks.</li>
+        <li class="glass"><b>Invasive hitchhikers.</b> Floating debris can carry species such as barnacles and crabs across the ocean to places where they don't belong.</li>
+      </ul>
+      <div style="display:grid;gap:22px">
+        <figure>
+          <div class="imgbox"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Turtle_entangled_in_marine_debris_(ghost_net).jpg?width=1000" alt="Sea turtle entangled in an abandoned fishing net" loading="lazy"></div>
+          <figcaption>A sea turtle trapped in a ghost net, an abandoned fishing net drifting in the ocean. Entanglement can cause drowning, injury and starvation.
+            <span class="src">Source: NOAA (public domain), via <a href="https://commons.wikimedia.org/wiki/File:Turtle_entangled_in_marine_debris_(ghost_net).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</span></figcaption>
+        </figure>
+        <figure>
+          <div class="imgbox"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Albatross_chick_plastic.jpg?width=1000" alt="Remains of a Laysan albatross chick with plastic pieces inside" loading="lazy"></div>
+          <figcaption>The remains of a Laysan albatross chick on Midway Atoll, near the North Pacific Gyre. Its parents accidentally fed it plastic, and it died as a result.
+            <span class="src">Source: Duncan Wright, U.S. Fish &amp; Wildlife Service (public domain), via <a href="https://commons.wikimedia.org/wiki/File:Albatross_chick_plastic.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="tabpane grid2" id="tab-plants">
+      <ul class="impact-list">
+        <li class="glass"><b>Blocking sunlight.</b> Floating debris shades the water below. <b>Phytoplankton and algae</b> are <b>autotrophs</b>: they need sunlight for photosynthesis. Less light means less growth.</li>
+        <li class="glass"><b>The base of everything.</b> Phytoplankton are the producers at the bottom of the ocean food web and make roughly <b>half of Earth's oxygen</b>. If they decline, zooplankton, fish and everything that eats them are affected.</li>
+        <li class="glass"><b>Microplastics &amp; plankton.</b> Lab studies show microplastics can reduce the growth and photosynthesis of some algae, and zooplankton that eat microplastics instead of algae get less energy.</li>
+        <li class="glass"><b>Smothering habitats.</b> When debris washes ashore or sinks, it can smother coral reefs and seagrass.</li>
+      </ul>
+      <figure>
+        <div class="imgbox"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Diatoms_through_the_microscope.jpg?width=1000" alt="Microscope view of assorted diatoms, a type of phytoplankton" loading="lazy"></div>
+        <figcaption>Diatoms seen through a microscope. These microscopic algae (phytoplankton) are autotrophs that need sunlight. They form the base of the ocean food web and are threatened when debris blocks light.
+          <span class="src">Source: Prof. Gordon T. Taylor, Stony Brook University / NOAA Corps Collection (public domain), via <a href="https://commons.wikimedia.org/wiki/File:Diatoms_through_the_microscope.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="tabpane grid2" id="tab-chain">
+      <div>
+        <p class="muted"><b>Bioaccumulation</b> is when a toxin builds up inside an organism faster than its body can get rid of it. <b>Biomagnification</b> is when that toxin becomes <b>more concentrated at each step up the food chain</b>, because each predator eats many contaminated prey.</p>
+        <p class="muted">Toxins that stick to microplastics (like PCBs and DDT), plus chemical additives in the plastic itself, enter tiny organisms and move up from there to large fish like tuna and swordfish. Since <b>people eat those fish</b>, the toxins can end up in humans, where they're linked to hormone disruption and other health problems.</p>
+        <div class="callout"><strong>Try it:</strong> tap each level of the chain. The red dots show how toxin concentration builds as you move up.</div>
+      </div>
+      <div><div class="chain" id="chain"></div><div class="chain-info" id="chainInfo"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- VIDEO -->
+<section id="video">
+  <div class="wrap">
+    <div class="sec-num">Watch</div>
+    <h2>See the gyres <span class="grad">in action</span></h2>
+    <div class="grid2">
+      <figure class="reveal">
+        <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/oUKUP2s5_VY" title="NASA's Garbage Patch Visualization Experiment" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+        <figcaption>NASA visualization using decades of data from NOAA's drifting buoys. It shows how floating debris released along coastlines is carried by currents into the five gyres and gathers into garbage patches.
+          <span class="src">Source: NASA Scientific Visualization Studio, posted by World Economic Forum on <a href="https://www.youtube.com/watch?v=oUKUP2s5_VY" target="_blank" rel="noopener">YouTube</a>.</span></figcaption>
+      </figure>
+      <figure class="reveal">
+        <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/fsjvwQclGLo" title="Why 99% of ocean plastic pollution is missing" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+        <figcaption>Vox explainer on why scientists can only find a small fraction of the plastic thought to enter the ocean. This connects to why the garbage patch is so hard to measure.
+          <span class="src">Source: Vox, "Why 99% of ocean plastic pollution is 'missing'," <a href="https://www.youtube.com/watch?v=fsjvwQclGLo" target="_blank" rel="noopener">YouTube</a>.</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CLEANUP -->
+<section id="cleanup">
+  <div class="wrap">
+    <div class="sec-num">Cleanup &amp; Prevention</div>
+    <h2>Can we <span class="grad">clean it up</span>?</h2>
+    <div class="grid2" style="margin-top:20px">
+      <div class="reveal">
+        <h3>Current cleanup efforts</h3>
+        <ul class="impact-list">
+          <li class="glass tilt"><b>🚢 The Ocean Cleanup – System 03.</b> A non-profit founded in 2013 by Boyan Slat. System 03 is a floating, U-shaped barrier about <b>2.2 km long</b>, towed slowly by two ships. The barrier funnels floating plastic into a "retention zone," which is lifted aboard and emptied, and the plastic is brought to shore for recycling. It has been operating in the GPGP since 2023.</li>
+          <li class="glass tilt"><b>🏞️ River Interceptors.</b> Studies suggest about 1,000 rivers carry around 80% of river plastic into the ocean. The Ocean Cleanup's solar-powered <b>Interceptor</b> barges and barriers catch trash in rivers (in countries such as Indonesia, Malaysia, Guatemala, Jamaica and the U.S.) <i>before</i> it reaches the sea.</li>
+          <li class="glass tilt"><b>🕸️ Ghost-net recovery.</b> Groups like the Ocean Voyages Institute and NOAA's Marine Debris Program use GPS trackers and ships to locate and haul out tonnes of abandoned fishing nets.</li>
+          <li class="glass tilt"><b>🏖️ Beach &amp; coastal cleanups.</b> Volunteer events, such as Ocean Conservancy's International Coastal Cleanup, remove millions of kilograms of trash every year.</li>
+        </ul>
+      </div>
+      <figure class="reveal">
+        <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/MJCenYekU7k" title="The Ocean Cleanup Captures Record Amount of Plastic From the Ocean" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+        <figcaption>CNET report on The Ocean Cleanup's large floating barrier systems collecting plastic in the Great Pacific Garbage Patch.
+          <span class="src">Source: CNET, "The Ocean Cleanup Captures Record Amount of Plastic From the Ocean," <a href="https://www.youtube.com/watch?v=MJCenYekU7k" target="_blank" rel="noopener">YouTube</a>.</span></figcaption>
+      </figure>
+    </div>
+
+    <h3 style="margin-top:60px">Why cleanup is so difficult</h3>
+    <div class="cols3" style="margin-top:16px">
+      <div class="ccard glass tilt reveal"><span class="ic">📐</span><h3>Enormous scale</h3><p>The patch covers <b>1.6 million km²</b> of open ocean, thousands of km from port. One system can only sweep a small strip at a time.</p></div>
+      <div class="ccard glass tilt reveal"><span class="ic">🔬</span><h3>Microplastics are too small</h3><p>Most pieces are smaller than 5 mm and spread through the water. Nets fine enough to catch them would also catch plankton, so <b>microplastics can't realistically be netted out</b>.</p></div>
+      <div class="ccard glass tilt reveal"><span class="ic">🐟</span><h3>Bycatch of marine life</h3><p>Any net or barrier risks trapping fish, turtles and other animals. Systems must move slowly and use escape routes and cameras to protect wildlife.</p></div>
+      <div class="ccard glass tilt reveal"><span class="ic">⛽</span><h3>Fuel &amp; carbon footprint</h3><p>Ships towing barriers burn fuel for weeks at a time, releasing CO₂. Critics argue the climate cost must be weighed against the plastic removed.</p></div>
+      <div class="ccard glass tilt reveal"><span class="ic">💵</span><h3>High cost</h3><p>Ocean operations cost millions of dollars. The Ocean Cleanup estimates fully clearing the patch would cost billions of dollars over many years.</p></div>
+      <div class="ccard glass tilt reveal"><span class="ic">🚰</span><h3>The tap is still running</h3><p>Millions of tonnes of plastic enter the ocean every year. Without stopping new plastic at the source, cleanup can't keep up.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="game-sec">
+  <div class="wrap">
+    <div class="sec-num">Interactive Simulation</div>
+    <h2>Try to <span class="grad">clean the gyre</span> yourself</h2>
+    <p class="intro">Drag your finger or mouse to sweep the net through the spinning gyre. Scoop up big plastic 🧴, but watch out: <b>microplastics slip through</b>, <b>animals get caught as bycatch</b>, old plastic <b>breaks into microplastics</b> over time, and <b>new trash keeps flowing in</b>.</p>
+    <div class="game" id="game">
+      <div class="hud" id="hud">
+        <div><span>Plastic removed</span><b id="hPlastic">0</b></div>
+        <div><span>Microplastics</span><b id="hMicro">0</b></div>
+        <div><span>Bycatch</span><b id="hBy">0</b></div>
+        <div><span>Time</span><b id="hTime">30s</b></div>
+      </div>
+      <canvas id="gameCv" aria-label="Gyre cleanup simulation"></canvas>
+      <div class="overlay" id="gameOv">
+        <div class="box">
+          <h3>🌀 Gyre Cleanup Challenge</h3>
+          <p>You have <b>30 seconds</b>. Sweep the net over large plastic. Avoid the fish and turtles!</p>
+          <button class="btn rip" id="gameStart">Start cleanup 🚢</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PREVENT -->
+<section id="prevent">
+  <div class="wrap">
+    <div class="sec-num">What You Can Do</div>
+    <h2>Turn off the tap: prevention <span class="grad">starts with you</span></h2>
+    <div class="grid2">
+      <div class="reveal">
+        <p class="intro">The cheapest, most effective way to shrink the garbage patch is to <b>stop plastic from reaching the ocean</b>. Tap the actions you'll commit to:</p>
+        <div class="pledge" id="pledge"></div>
+        <div class="meter"><i id="meterBar"></i></div>
+        <div class="meter-txt" id="meterTxt">0 of 8 actions pledged</div>
+      </div>
+      <figure class="reveal">
+        <div class="imgbox"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Plastic_Pollution_in_Ghana.jpg?width=1200" alt="A beach in Accra, Ghana, covered in plastic waste" loading="lazy"></div>
+        <figcaption>Plastic pollution covering a beach in Accra, Ghana. Trash on land and in rivers is washed into the sea, where currents carry it to the gyres. Prevention on land is the key.
+          <span class="src">Source: Muntaka Chasant (CC BY-SA 4.0), via <a href="https://commons.wikimedia.org/wiki/File:Plastic_Pollution_in_Ghana.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</span></figcaption>
+      </figure>
+    </div>
+
+    <h3 style="margin-top:70px">🧠 Check your understanding</h3>
+    <div class="quiz glass" id="quiz"></div>
+  </div>
+</section>
+
+<!-- SOURCES -->
+<section id="sources">
+  <div class="wrap">
+    <div class="sec-num">Bibliography</div>
+    <h2>Sources</h2>
+    <p class="intro">All research for this project came from the reputable scientific and educational sources below. Image and video credits are also listed under each item.</p>
+    <div id="srcMain"></div>
+  </div>
+</section>
+
+<dialog id="srcDialog">
+  <div class="dh"><h3>📚 Sources &amp; Bibliography</h3><button id="closeSrc" aria-label="Close">×</button></div>
+  <div class="db" id="srcModal"></div>
+</dialog>
+<div id="lightbox"><img alt=""></div>
+
+<footer>
+  <div class="wrap"><b>Ocean Currents, Gyres &amp; the Great Pacific Garbage Patch</b><br>High school science project · Built with HTML, CSS, JavaScript, D3.js &amp; Three.js</div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const buzz=(ms=8)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+/* ================= HERO 3D WAVES ================= */
+(function(){
+  if(!window.THREE)return;
+  const cv=document.getElementById("hero3d");
+  let renderer;try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){return}
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x020b18,0.045);
+  const cam=new THREE.PerspectiveCamera(55,1,0.1,200);cam.position.set(0,5,16);
+  const N=innerWidth<700?80:130,S=0.42;
+  const pos=new Float32Array(N*N*3),col=new Float32Array(N*N*3);
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){const k=(i*N+j)*3;pos[k]=(i-N/2)*S;pos[k+2]=(j-N/2)*S}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+  scene.add(new THREE.Points(geo,new THREE.PointsMaterial({size:0.09,vertexColors:true,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false})));
+  const M=70,pp=new Float32Array(M*3),pd=[];
+  for(let i=0;i<M;i++)pd.push({a:Math.random()*Math.PI*2,r:2+Math.random()*9,s:.1+Math.random()*.2});
+  const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(pp,3));
+  scene.add(new THREE.Points(pg,new THREE.PointsMaterial({size:0.2,color:0xfb7185,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})));
+  const c1=new THREE.Color(0x0e4f7a),c2=new THREE.Color(0x5eead4),c3=new THREE.Color(0xe0fbff),tmp=new THREE.Color();
+  let tx=0,ty=0,mx=0,my=0,t=0,visible=true,running=false;
+  function size(){const w=cv.clientWidth,h=cv.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  size();addEventListener("resize",size);
+  addEventListener("pointermove",e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5},{passive:true});
+  function wave(x,z,t){return Math.sin(x*.32+t)*.55+Math.cos(z*.27+t*.8)*.5+Math.sin((x+z)*.16+t*1.3)*.35+Math.sin(Math.hypot(x,z)*.5-t*1.6)*.18}
+  function frame(){
+    t+=0.016;
+    for(let i=0;i<N*N;i++){const k=i*3,x=pos[k],z=pos[k+2],y=wave(x,z,t);pos[k+1]=y;
+      const h=(y+1.4)/2.8;tmp.copy(c1).lerp(c2,Math.min(1,Math.max(0,h)));if(h>.85)tmp.lerp(c3,Math.min(1,(h-.85)*3));col[k]=tmp.r;col[k+1]=tmp.g;col[k+2]=tmp.b}
+    geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
+    pd.forEach((p,i)=>{p.a+=p.s*.012*(8/p.r);p.r=Math.max(1.2,p.r-.0015);const x=Math.cos(p.a)*p.r,z=Math.sin(p.a)*p.r;pp[i*3]=x;pp[i*3+2]=z;pp[i*3+1]=wave(x,z,t)+.15});
+    pg.attributes.position.needsUpdate=true;
+    mx+=(tx-mx)*.04;my+=(ty-my)*.04;
+    const sy=Math.min(1,scrollY/innerHeight);
+    cam.position.x=mx*6;cam.position.y=5-my*2.5-sy*3;cam.position.z=16-sy*4;cam.lookAt(0,-sy*2,0);
+    renderer.render(scene,cam);
+  }
+  function loop(){if(!visible){running=false;return}frame();if(reduceMotion){running=false;return}requestAnimationFrame(loop)}
+  new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&!running){running=true;loop()}}).observe(cv);
+})();
+
+/* ================= BUBBLES ================= */
+(function(){if(reduceMotion)return;const b=document.getElementById("bubbles");for(let i=0;i<18;i++){const s=document.createElement("span");const z=4+Math.random()*14;s.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${12+Math.random()*18}s;animation-delay:${-Math.random()*25}s`;b.appendChild(s)}})();
+
+/* ================= DATA ================= */
+const GYRES=[
+  {id:"np",name:"North Pacific Gyre",short:"N. Pacific",rot:"Clockwise",cx:-170,cy:28,rx:48,ry:13,cw:true,
+   note:"The largest gyre on Earth and home to the Great Pacific Garbage Patch.",
+   currents:[
+    {n:"Kuroshio Current",t:"w",d:"Warm western boundary current flowing north-east past Japan.",seg:[[126,20],[132,27],[140,34],[148,37]]},
+    {n:"North Pacific Current",t:"n",d:"Flows west-to-east across the northern Pacific, driven by the westerlies.",seg:[[152,41],[170,42],[-170,42],[-150,42],[-131,41]]},
+    {n:"California Current",t:"c",d:"Cold current flowing south along the west coast of North America.",seg:[[-127,40],[-123,33],[-118,25],[-115,19]]},
+    {n:"North Equatorial Current",t:"w",d:"Warm current pushed westward by the trade winds, just north of the equator.",seg:[[-115,14],[-140,13],[-170,13],[160,14],[132,15]]}]},
+  {id:"sp",name:"South Pacific Gyre",short:"S. Pacific",rot:"Counter-clockwise",cx:-135,cy:-30,rx:58,ry:13,cw:false,
+   note:"Largest gyre by area in the Southern Hemisphere; contains the remote South Pacific garbage patch.",
+   currents:[
+    {n:"East Australian Current",t:"w",d:"Warm western boundary current flowing south along Australia's east coast.",seg:[[156,-14],[155,-25],[153,-33],[156,-39]]},
+    {n:"South Pacific Current",t:"c",d:"Cool eastward flow on the gyre's southern side, linked to the Antarctic Circumpolar Current.",seg:[[162,-44],[180,-45],[-150,-45],[-120,-44],[-90,-42]]},
+    {n:"Peru (Humboldt) Current",t:"c",d:"Cold, nutrient-rich current flowing north along South America's west coast.",seg:[[-78,-40],[-75,-30],[-78,-18],[-84,-7]]},
+    {n:"South Equatorial Current",t:"w",d:"Warm current pushed westward by the trade winds, south of the equator.",seg:[[-90,-6],[-120,-10],[-150,-13],[-180,-14],[164,-14]]}]},
+  {id:"na",name:"North Atlantic Gyre",short:"N. Atlantic",rot:"Clockwise",cx:-45,cy:30,rx:29,ry:13,cw:true,
+   note:"Contains the Sargasso Sea and the North Atlantic garbage patch.",
+   currents:[
+    {n:"Gulf Stream",t:"w",d:"Fast, warm western boundary current flowing north along the U.S. East Coast.",seg:[[-80,25],[-79,31],[-74,36],[-64,40]]},
+    {n:"North Atlantic Current",t:"w",d:"Continues the Gulf Stream north-east toward Europe, warming its climate.",seg:[[-60,43],[-45,45],[-30,45],[-17,43]]},
+    {n:"Canary Current",t:"c",d:"Cold current flowing south along north-west Africa.",seg:[[-15,40],[-14,33],[-18,25],[-22,17]]},
+    {n:"North Equatorial Current",t:"w",d:"Warm westward current driven by the trade winds.",seg:[[-24,15],[-40,14],[-55,14],[-69,16]]}]},
+  {id:"sa",name:"South Atlantic Gyre",short:"S. Atlantic",rot:"Counter-clockwise",cx:-15,cy:-28,rx:26,ry:12,cw:false,
+   note:"Spins between South America and southern Africa.",
+   currents:[
+    {n:"Brazil Current",t:"w",d:"Warm western boundary current flowing south along Brazil.",seg:[[-36,-12],[-39,-20],[-44,-27],[-51,-35]]},
+    {n:"South Atlantic Current",t:"c",d:"Cool eastward flow on the gyre's southern edge, near the Antarctic Circumpolar Current.",seg:[[-48,-42],[-30,-42],[-10,-41],[9,-39]]},
+    {n:"Benguela Current",t:"c",d:"Cold, nutrient-rich current flowing north along south-west Africa.",seg:[[15,-34],[13,-26],[10,-18],[3,-11]]},
+    {n:"South Equatorial Current",t:"w",d:"Warm westward current driven by the trade winds.",seg:[[2,-6],[-12,-7],[-25,-8],[-34,-9]]}]},
+  {id:"io",name:"Indian Ocean Gyre",short:"Indian Ocean",rot:"Counter-clockwise",cx:75,cy:-28,rx:33,ry:12,cw:false,
+   note:"Also called the South Indian Ocean Gyre; contains the Indian Ocean garbage patch.",
+   currents:[
+    {n:"Agulhas Current",t:"w",d:"Fast, warm western boundary current flowing south along south-east Africa.",seg:[[42,-16],[38,-24],[33,-30],[26,-35]]},
+    {n:"South Indian Current",t:"c",d:"Cool eastward flow along the gyre's southern edge, linked to the Antarctic Circumpolar Current.",seg:[[34,-41],[55,-42],[80,-42],[106,-40]]},
+    {n:"West Australian Current",t:"c",d:"Cold current flowing north along Western Australia.",seg:[[112,-36],[110,-30],[108,-24],[103,-17]]},
+    {n:"South Equatorial Current",t:"w",d:"Warm westward current driven by the south-east trade winds.",seg:[[100,-13],[85,-14],[70,-14],[54,-14]]}]}
+];
+const TCOL={w:"#fb923c",c:"#38bdf8",n:"#cbd5e1"};
+const TTAG={w:["w","Warm"],c:["c","Cold"],n:["n","Mixed"]};
+
+/* ================= 3D GLOBE ================= */
+const GW=640,GH=640,BASE=290;
+const proj=d3.geoOrthographic().scale(BASE).translate([GW/2,GH/2]).clipAngle(90).rotate([155,-18]).precision(.5);
+const gpath=d3.geoPath(proj);
+const gsvg=d3.select("#globe").insert("svg",":first-child").attr("viewBox",`0 0 ${GW} ${GH}`).attr("role","img").attr("aria-label","3D globe with ocean gyres");
+gsvg.append("defs").html(`
+ <radialGradient id="ocean" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#1d6fa8"/><stop offset=".55" stop-color="#0b3a68"/><stop offset="1" stop-color="#041a33"/></radialGradient>
+ <radialGradient id="shade" cx="35%" cy="30%" r="72%"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
+ <radialGradient id="atmo" cx="50%" cy="50%" r="50%"><stop offset=".86" stop-color="#5eead4" stop-opacity="0"/><stop offset=".9" stop-color="#5eead4" stop-opacity=".35"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+ <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(251,113,133,.3)"/><line x1="0" y1="0" x2="0" y2="6" stroke="#fb7185" stroke-width="2"/></pattern>
+ ${Object.entries(TCOL).map(([k,c])=>`<marker id="m-${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join("")}`);
+const atmo=gsvg.append("circle").attr("cx",GW/2).attr("cy",GH/2).attr("fill","url(#atmo)");
+const sphere=gsvg.append("path").datum({type:"Sphere"}).attr("fill","url(#ocean)");
+const grat=gsvg.append("path").datum(d3.geoGraticule10()).attr("class","grat");
+const landP=gsvg.append("path").attr("class","land");
+const gGy=gsvg.append("g"),gCu=gsvg.append("g");
+const shade=gsvg.append("path").datum({type:"Sphere"}).attr("fill","url(#shade)").attr("pointer-events","none");
+const gTop=gsvg.append("g");
+let landData=null;
+
+function ringPts(g,n=96){const p=[];for(let i=0;i<=n;i++){let t=i/n*2*Math.PI;if(g.cw)t=-t;p.push([g.cx+g.rx*Math.cos(t),g.cy+g.ry*Math.sin(t)])}return p}
+function densify(c){const o=[];for(let i=0;i<c.length-1;i++){const [a,b]=c[i],[x,y]=c[i+1];let dx=x-a;if(dx>180)dx-=360;if(dx<-180)dx+=360;const n=Math.max(2,Math.ceil(Math.hypot(dx,y-b)/2));for(let k=0;k<n;k++)o.push([a+dx*k/n,b+(y-b)*k/n])}o.push(c[c.length-1]);return o}
+function fixPoly(pts){const poly={type:"Polygon",coordinates:[pts.slice()]};if(d3.geoArea(poly)>2*Math.PI)poly.coordinates[0].reverse();return poly}
+const labels=[];
+function addLabel(sel,ll){labels.push({sel,ll});return sel}
+
+GYRES.forEach(g=>{
+  const pts=ringPts(g);
+  g.poly=fixPoly(pts);g.line={type:"LineString",coordinates:pts};
+  g.hit=gGy.append("path").attr("class","gyre-hit").attr("tabindex",0).attr("role","button").attr("aria-label",g.name)
+    .on("pointerenter",e=>{if(e.pointerType==="mouse")select(g.id,false)}).on("click",()=>select(g.id,true))
+    .on("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(g.id,true)}});
+  g.flow=gGy.append("path").attr("class","gyre-flow");
+  g.lab=addLabel(gTop.append("text").attr("class","glabel").text(g.short+" Gyre"),[g.cx,g.cy+(g.id==="np"?-9:0)]);
+  g.segs=g.currents.map(c=>{
+    const geo={type:"LineString",coordinates:densify(c.seg)};
+    const p=gCu.append("path").attr("class","cur").attr("stroke",TCOL[c.t]).attr("marker-end",`url(#m-${c.t})`).datum(geo);
+    const mid=c.seg[Math.floor(c.seg.length/2)];
+    const lab=addLabel(gTop.append("text").attr("class","clabel").text(c.n.replace(" (Humboldt)","")),[mid[0],mid[1]+2.5]);
+    return {p,lab};
+  });
+});
+const gp={cx:-145,cy:35.5,rx:11,ry:5};
+const gpPts=[];for(let i=0;i<=64;i++){const t=i/64*2*Math.PI;gpPts.push([gp.cx+gp.rx*Math.cos(t),gp.cy+gp.ry*Math.sin(t)])}
+const gpPoly=fixPoly(gpPts);
+const gpPulse=gTop.append("path").attr("class","gpgp-pulse").datum(gpPoly);
+const gpShape=gTop.append("path").attr("class","gpgp").datum(gpPoly).attr("tabindex",0).attr("role","button").attr("aria-label","Great Pacific Garbage Patch")
+  .on("click",()=>showGP(true)).on("pointerenter",e=>{if(e.pointerType==="mouse")showGP(false)}).on("keydown",e=>{if(e.key==="Enter")showGP(true)});
+addLabel(gTop.append("text").attr("class","gplabel").text("Great Pacific Garbage Patch"),[gp.cx,gp.cy-gp.ry-3.5]);
+[["Hawaiʻi",-157,20],["California",-119,37],["Japan",138,36],["Australia",134,-25],["S. America",-60,-15],["Africa",20,5],["N. America",-100,45]].forEach(([n,lo,la])=>{
+  addLabel(gTop.append("text").attr("class","plabel").attr("text-anchor","middle").text(n),[lo,la]);
+});
+
+function render(){
+  const r=proj.rotate(),center=[-r[0],-r[1]],s=proj.scale();
+  atmo.attr("r",s*1.1);
+  sphere.attr("d",gpath);grat.attr("d",gpath);shade.attr("d",gpath);
+  if(landData)landP.attr("d",gpath(landData));
+  GYRES.forEach(g=>{g.hit.attr("d",gpath(g.poly)||"");g.flow.attr("d",gpath(g.line)||"");g.segs.forEach(s=>s.p.attr("d",gpath(s.p.datum())||""))});
+  gpShape.attr("d",gpath);gpPulse.attr("d",gpath);
+  labels.forEach(l=>{if(d3.geoDistance(l.ll,center)>1.42){l.sel.attr("display","none");return}const [x,y]=proj(l.ll);l.sel.attr("display",null).attr("x",x).attr("y",y)});
+}
+render();
+fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(r=>r.json()).then(w=>{landData=topojson.feature(w,w.objects.land);render()}).catch(()=>{});
+
+let autoSpin=!reduceMotion,lastT=null,tweening=false,globeVisible=false;
+const spinBtn=document.getElementById("spinBtn");
+function setSpin(v){autoSpin=v;spinBtn.classList.toggle("on",v)}
+spinBtn.onclick=()=>{setSpin(!autoSpin);buzz()};
+new IntersectionObserver(es=>{globeVisible=es[0].isIntersecting}).observe(document.getElementById("globe"));
+d3.timer(el=>{const dt=lastT==null?16:el-lastT;lastT=el;if(autoSpin&&!tweening&&globeVisible){const r=proj.rotate();proj.rotate([r[0]+dt*.006,r[1],r[2]]);render()}});
+gsvg.call(d3.drag().on("start",()=>{setSpin(false);gsvg.interrupt();tweening=false}).on("drag",e=>{const r=proj.rotate(),k=70/proj.scale();proj.rotate([r[0]+e.dx*k,Math.max(-75,Math.min(75,r[1]-e.dy*k)),r[2]]);render()}));
+function zoomTo(f){const s0=proj.scale(),s1=Math.max(BASE*.7,Math.min(BASE*2.4,s0*f));gsvg.transition().duration(450).tween("z",()=>t=>{proj.scale(s0+(s1-s0)*t);render()})}
+document.getElementById("zin").onclick=()=>{zoomTo(1.3);buzz()};
+document.getElementById("zout").onclick=()=>{zoomTo(1/1.3);buzz()};
+function flyTo(lon,lat,scale){
+  setSpin(false);tweening=true;
+  const r0=proj.rotate();let tl=-lon;while(tl-r0[0]>180)tl-=360;while(tl-r0[0]<-180)tl+=360;
+  const ir=d3.interpolate([r0[0],r0[1]],[tl,-lat]),s0=proj.scale(),s1=scale||Math.max(s0,BASE*1.15);
+  gsvg.transition().duration(1100).ease(d3.easeCubicInOut).tween("fly",()=>t=>{const v=ir(t);proj.rotate([v[0],v[1],0]);proj.scale(s0+(s1-s0)*t);render()}).on("end interrupt",()=>tweening=false);
+}
+
+const chips=document.getElementById("chips");
+GYRES.forEach(g=>{const b=document.createElement("button");b.className="chip rip";b.textContent=g.short;b.dataset.id=g.id;b.onclick=()=>select(g.id,true);chips.appendChild(b)});
+const gpChip=document.createElement("button");gpChip.className="chip gp rip";gpChip.textContent="⚠ Garbage Patch";gpChip.dataset.id="gp";gpChip.onclick=()=>showGP(true);chips.appendChild(gpChip);
+
+const panel=document.getElementById("panel");let current=null;
+function setChips(id){chips.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c.dataset.id===id))}
+function clearSel(){GYRES.forEach(g=>{g.hit.classed("sel",false);g.flow.classed("sel",false);g.segs.forEach(s=>{s.p.classed("show",false);s.lab.classed("show",false)})})}
+function select(id,fly){
+  const g=GYRES.find(x=>x.id===id);
+  if(fly){buzz();flyTo(g.cx,g.cy,BASE*(g.id==="sp"||g.id==="np"?1.05:1.3))}
+  if(current===id)return;current=id;clearSel();
+  g.hit.classed("sel",true);g.flow.classed("sel",true);g.segs.forEach(s=>{s.p.classed("show",true);s.lab.classed("show",true)});
+  setChips(id);
+  panel.innerHTML=`<h3>${g.name}</h3><div class="meta">${g.cw?"↻":"↺"} ${g.rot} · ${g.cw?"Northern":"Southern"} Hemisphere</div>
+  <p class="hint" style="margin-top:0">${g.note}</p>
+  <div style="font:800 .7rem Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:4px 0 10px">4 major currents</div>
+  <ol>${g.currents.map(c=>`<li><div class="nm"><span class="dot" style="background:${TCOL[c.t]};color:${TCOL[c.t]}"></span>${c.n}<span class="tag ${TTAG[c.t][0]}">${TTAG[c.t][1]}</span></div><div class="ds">${c.d}</div></li>`).join("")}</ol>`;
+}
+function showGP(fly){
+  if(fly){buzz();flyTo(gp.cx,gp.cy,BASE*1.9)}
+  if(current==="gp")return;current="gp";clearSel();
+  const np=GYRES[0];np.flow.classed("sel",true);np.segs.forEach(s=>{s.p.classed("show",true);s.lab.classed("show",true)});
+  setChips("gp");
+  panel.innerHTML=`<h3 style="color:#fda4af">Great Pacific Garbage Patch</h3><div class="meta" style="color:#fda4af">Inside the North Pacific Gyre</div>
+  <ol>
+   <li><div class="nm">📍 Location</div><div class="ds">Between Hawaiʻi and California, roughly 135°–155°W, 35°–42°N</div></li>
+   <li><div class="nm">📏 Size</div><div class="ds">~1.6 million km², about twice the size of Texas</div></li>
+   <li><div class="nm">🧴 Main debris</div><div class="ds">Plastic: microplastics by count, ghost nets by weight</div></li>
+   <li><div class="nm">🌀 Why there?</div><div class="ds">The clockwise currents of the North Pacific Gyre trap floating debris in its calm center</div></li>
+  </ol><a href="#location" style="font-weight:700;font-size:.9rem">Read more about the GPGP →</a>`;
+}
+
+const cards=document.getElementById("cards");
+GYRES.forEach(g=>{
+  const d=document.createElement("div");d.className="gcard glass tilt reveal";d.tabIndex=0;
+  d.innerHTML=`<h4>${g.name}</h4><div class="rot"><span class="sp ${g.cw?"":"ccw"}">${g.cw?"↻":"↺"}</span>${g.rot}</div><ul>${g.currents.map(c=>`<li><span class="dot" style="background:${TCOL[c.t]};color:${TCOL[c.t]}"></span>${c.n}<span class="tag ${TTAG[c.t][0]}">${TTAG[c.t][1]}</span></li>`).join("")}</ul><div class="goto">🌍 Fly there on the globe →</div>`;
+  const go=()=>{document.getElementById("globe").scrollIntoView({behavior:"smooth",block:"center"});current=null;setTimeout(()=>select(g.id,true),500)};
+  d.onclick=go;d.onkeydown=e=>{if(e.key==="Enter")go()};
+  cards.appendChild(d);
+});
+
+/* ================= FLIP CARDS ================= */
+const FLIPS=[
+ ["🌊","It constantly moves","Winds, seasons and shifting currents push the patch around. Its boundaries drift <b>hundreds of kilometres</b> and change with weather patterns like El Niño, so one month's measurement may not match the next."],
+ ["🛰️","Invisible from space","Most pieces are smaller than a fingernail, so <b>satellites can't detect them</b>. Scientists drag fine-mesh trawl nets behind ships and fly aerial surveys, which only sample tiny strips of a huge area."],
+ ["⬇️","Hidden below the surface","Wind and waves mix plastic <b>several metres down</b>, and some sinks to the sea floor. Surface surveys miss this subsurface plastic, so totals are likely underestimates."],
+ ["📏","No agreed-on edge","Plastic density fades gradually. Where the patch \"ends\" depends on which <b>density threshold</b> researchers pick (for example, more than 10 kg per km²). Different definitions give very different sizes."],
+ ["💰","Huge, remote ocean","The patch is <b>thousands of kilometres from shore</b>. Expeditions are expensive and slow, so scientists combine limited data with computer models to estimate the total."]
+];
+const flips=document.getElementById("flips");
+FLIPS.forEach(([ic,t,b])=>{const f=document.createElement("div");f.className="flip reveal";f.tabIndex=0;f.setAttribute("role","button");f.setAttribute("aria-label",t+": tap to flip");
+  f.innerHTML=`<div class="inner"><div class="face front"><span class="ic">${ic}</span><div><h4>${t}</h4><small>Tap to flip ↻</small></div></div><div class="face back"><div>${b}</div></div></div>`;
+  const tog=()=>{f.classList.toggle("on");buzz()};f.onclick=tog;f.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tog()}};flips.appendChild(f)});
+
+/* ================= TIMELINE ================= */
+const STAGES=[
+ {e:"🧴",l:"Plastic item",h:"1. A plastic item enters the ocean",p:"A bottle, bag or fishing net washes into the sea from a river, beach or boat. Currents carry it into the North Pacific Gyre, where it can circulate for years.",n:1,s:36},
+ {e:"☀️",l:"UV exposure",h:"2. Sunlight attacks the plastic",p:"Ultraviolet (UV) radiation from the sun breaks the chemical bonds in the plastic's polymer chains. This is photodegradation. The plastic fades, turns brittle and cracks.",n:3,s:22},
+ {e:"🌊",l:"Fragments",h:"3. Waves break it apart",p:"Waves, salt and temperature changes break the brittle plastic into smaller pieces called mesoplastics (5 mm – 2.5 cm).",n:9,s:12},
+ {e:"🔬",l:"Microplastics",h:"4. Microplastics (< 5 mm)",p:"The pieces keep getting smaller, becoming microplastics. They're now the size of plankton and fish eggs, easily eaten by marine life, and they soak up toxic chemicals from the water.",n:26,s:6},
+ {e:"♾️",l:"Nanoplastics",h:"5. Nanoplastics, but never gone",p:"Eventually pieces become nanoplastics, too small to see, that can enter animal cells. The plastic is still plastic: it never biodegrades into natural substances, and it can persist for hundreds of years.",n:60,s:3}
+];
+const tlTrack=document.getElementById("tlTrack"),tlCard=document.getElementById("tlCard"),tlFill=document.getElementById("tlFill");let stage=0;
+STAGES.forEach((s,i)=>{const b=document.createElement("button");b.className="tl-btn";b.innerHTML=`<span class="c">${s.e}</span>${s.l}`;b.onclick=()=>{setStage(i);buzz()};tlTrack.appendChild(b)});
+function setStage(i){stage=Math.max(0,Math.min(STAGES.length-1,i));const s=STAGES[stage];
+  tlTrack.querySelectorAll(".tl-btn").forEach((b,j)=>b.classList.toggle("on",j<=stage));
+  tlFill.style.width=(stage/(STAGES.length-1))*80+"%";
+  tlCard.innerHTML=`<h4>${s.h}</h4><p>${s.p}</p><div class="particles">${Array.from({length:s.n},(_,k)=>`<span style="width:${s.s}px;height:${s.s}px;animation-delay:${k*12}ms"></span>`).join("")}</div><div class="swipe">← swipe to change stage →</div>`}
+setStage(0);
+let sx=null;tlCard.addEventListener("pointerdown",e=>{sx=e.clientX});tlCard.addEventListener("pointerup",e=>{if(sx==null)return;const dx=e.clientX-sx;if(Math.abs(dx)>40){setStage(stage+(dx<0?1:-1));buzz()}sx=null});
+tlCard.addEventListener("pointercancel",()=>sx=null);
+
+/* ================= TABS ================= */
+const tabInd=document.getElementById("tabInd");
+function moveInd(){const t=document.querySelector(".tab.on");tabInd.style.left=t.offsetLeft+"px";tabInd.style.top=t.offsetTop+"px";tabInd.style.width=t.offsetWidth+"px";tabInd.style.height=t.offsetHeight+"px"}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));moveInd();buzz();
+  document.querySelectorAll(".tabpane").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t.dataset.tab));
+});
+moveInd();addEventListener("load",moveInd);addEventListener("resize",moveInd);document.fonts&&document.fonts.ready.then(moveInd);
+
+/* ================= FOOD CHAIN ================= */
+const CHAIN=[
+ {e:"🧑",t:"Humans",s:"Eat tuna, swordfish and other seafood",x:32,i:"At the top of the chain, people can carry the highest concentration of toxins that started on tiny plastic pieces."},
+ {e:"🦈",t:"Top predators",s:"Tuna, sharks, swordfish, seabirds",x:20,i:"Big predators eat many contaminated fish over long lives, so toxins pile up in their fat."},
+ {e:"🐟",t:"Larger fish",s:"Eat many small fish",x:11,i:"Each larger fish eats hundreds of small fish, collecting all of their toxins."},
+ {e:"🐠",t:"Small fish",s:"Lanternfish eat zooplankton (and microplastics)",x:6,i:"Lanternfish in the North Pacific Gyre have been found with microplastics in their stomachs."},
+ {e:"🦐",t:"Zooplankton",s:"Filter-feed on algae and microplastics",x:3,i:"Tiny animals mistake microplastics for food, bringing plastic into the food web."},
+ {e:"🌿",t:"Phytoplankton + microplastics",s:"Toxins attach to plastic at the base",x:1,i:"Toxins like PCBs and DDT stick to microplastics floating alongside algae at the base of the food web."}
+];
+const chainEl=document.getElementById("chain"),chainInfo=document.getElementById("chainInfo");
+CHAIN.forEach((c,i)=>{chainEl.insertAdjacentHTML("beforeend",`<div class="link glass" data-i="${i}" tabindex="0"><span class="e">${c.e}</span><div class="t"><b>${c.t}</b><small>${c.s}</small></div><div class="tox">${"<i></i>".repeat(c.x)}</div></div>`+(i<CHAIN.length-1?`<div class="arrow-down">▲ toxins concentrate upward</div>`:""))});
+chainEl.querySelectorAll(".link").forEach(l=>{const f=()=>{chainEl.querySelectorAll(".link").forEach(x=>x.classList.toggle("on",x===l));const c=CHAIN[+l.dataset.i];chainInfo.innerHTML=`<b style="color:#fda4af">${c.t}:</b> ${c.i}`;buzz()};l.onclick=f;l.onpointerenter=e=>{if(e.pointerType==="mouse")f()};l.onkeydown=e=>{if(e.key==="Enter")f()}});
+
+/* ================= GAME ================= */
+(function(){
+  const cv=document.getElementById("gameCv"),ctx=cv.getContext("2d"),ov=document.getElementById("gameOv"),hudEl=document.getElementById("hud");
+  const H={p:document.getElementById("hPlastic"),m:document.getElementById("hMicro"),b:document.getElementById("hBy"),t:document.getElementById("hTime")};
+  let W=0,Ht=0,items=[],floats=[],running=false,timeLeft=30,stats={p:0,b:0},net={x:-99,y:-99,r:40,on:false},lastSpawn=0,lastTs=0,visible=false,tooSmallT=0;
+  const MAC=["🧴","🛍️","🥤","🪣","🕸️","🧃"],FISH=["🐟","🐠","🐢","🪼","🐡"];
+  function size(){W=cv.parentElement.clientWidth;Ht=Math.max(340,Math.min(480,W*.58));const dpr=Math.min(devicePixelRatio,2);cv.width=W*dpr;cv.height=Ht*dpr;cv.style.height=Ht+"px";ctx.setTransform(dpr,0,0,dpr,0,0);net.r=W<600?34:42;ov.style.top=hudEl.offsetHeight+"px"}
+  size();addEventListener("resize",size);
+  const C=()=>({x:W/2,y:Ht/2});
+  function polar(r,a){const c=C(),k=Math.min(W/Ht,1.8);return {x:c.x+Math.cos(a)*r*k,y:c.y+Math.sin(a)*r}}
+  function spawn(kind,edge){const maxR=Ht*.46;const o={kind,a:Math.random()*Math.PI*2,r:edge?maxR:30+Math.random()*(maxR-30),born:performance.now()};
+    if(kind==="macro"){o.e=MAC[Math.random()*MAC.length|0];o.s=28+Math.random()*8;o.life=10000+Math.random()*12000}
+    if(kind==="micro"){o.s=2+Math.random()*2;o.c=["#fb7185","#fda4af","#fcd34d","#a5f3fc","#c4b5fd"][Math.random()*5|0]}
+    if(kind==="fish"){o.e=FISH[Math.random()*FISH.length|0];o.s=30;o.x=Math.random()*W;o.y=30+Math.random()*(Ht-60);o.vx=(Math.random()<.5?-1:1)*(25+Math.random()*30);o.ph=Math.random()*6}
+    items.push(o);return o}
+  function reset(){items=[];floats=[];stats={p:0,b:0};for(let i=0;i<18;i++)spawn("macro");for(let i=0;i<110;i++)spawn("micro");for(let i=0;i<6;i++)spawn("fish");timeLeft=30;hud()}
+  function hud(){H.p.textContent=stats.p;H.m.textContent=items.filter(i=>i.kind==="micro").length;H.b.textContent=stats.b;H.t.textContent=Math.ceil(timeLeft)+"s"}
+  function float(x,y,txt,col){floats.push({x,y,txt,col,t:0})}
+  function pos(o){return o.kind==="fish"?{x:o.x,y:o.y}:polar(o.r,o.a)}
+  function step(dt,now){
+    items.forEach(o=>{
+      if(o.kind==="fish"){o.x+=o.vx*dt;o.ph+=dt*3;o.y+=Math.sin(o.ph)*.4;if(o.x<-30)o.x=W+30;if(o.x>W+30)o.x=-30;return}
+      o.a+=(o.kind==="micro"?.5:.42)*(60/Math.max(40,o.r))*dt;
+      o.r=Math.max(18,o.r-dt*(o.kind==="micro"?2.5:3.5));
+    });
+    if(running){
+      for(let i=items.length-1;i>=0;i--){const o=items[i];if(o.kind==="macro"&&now-o.born>o.life){const p=pos(o);items.splice(i,1);for(let k=0;k<6;k++){const m=spawn("micro");m.r=o.r+(Math.random()-.5)*14;m.a=o.a+(Math.random()-.5)*.2}float(p.x,p.y,"☀️ broke into microplastics","#fcd34d")}}
+      if(now-lastSpawn>1300){lastSpawn=now;spawn("macro",true);for(let k=0;k<3;k++)spawn("micro",true)}
+      if(net.on){for(let i=items.length-1;i>=0;i--){const o=items[i],p=pos(o),d=Math.hypot(p.x-net.x,p.y-net.y);
+        if(o.kind==="macro"&&d<net.r+o.s*.35){items.splice(i,1);stats.p++;float(p.x,p.y,"+1","#5eead4");buzz(6)}
+        else if(o.kind==="fish"&&d<net.r+o.s*.3){stats.b++;float(p.x,p.y,"Bycatch! 😟","#fb7185");o.x=o.vx>0?-30:W+30;o.y=30+Math.random()*(Ht-60);buzz(30)}
+        else if(o.kind==="micro"&&d<net.r&&now-tooSmallT>2200){tooSmallT=now;float(p.x,p.y+18,"too small for the net!","#fda4af")}}}
+      timeLeft-=dt;if(timeLeft<=0){timeLeft=0;end()}
+      hud();
+    }
+    floats.forEach(f=>f.t+=dt);floats=floats.filter(f=>f.t<1.4);
+  }
+  function draw(now){
+    const c=C(),k=Math.min(W/Ht,1.8);const g=ctx.createRadialGradient(c.x,c.y,10,c.x,c.y,Math.max(W,Ht)*.7);g.addColorStop(0,"#0f4c7e");g.addColorStop(.6,"#072a4d");g.addColorStop(1,"#03132a");ctx.fillStyle=g;ctx.fillRect(0,0,W,Ht);
+    ctx.save();ctx.translate(c.x,c.y);
+    for(let i=1;i<=5;i++){ctx.beginPath();ctx.ellipse(0,0,i*Ht*.09*k,i*Ht*.09,0,0,Math.PI*2);ctx.setLineDash([10,12]);ctx.lineDashOffset=-now*.02*(6-i);ctx.strokeStyle=`rgba(94,234,212,${.06+i*.02})`;ctx.lineWidth=1.5;ctx.stroke()}
+    ctx.setLineDash([]);ctx.restore();
+    ctx.fillStyle="rgba(251,113,133,.08)";ctx.beginPath();ctx.ellipse(c.x,c.y,Ht*.14*k,Ht*.14,0,0,Math.PI*2);ctx.fill();
+    ctx.font="700 11px Inter";ctx.fillStyle="rgba(253,164,175,.6)";ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText("GARBAGE PATCH",c.x,c.y+4);
+    items.forEach(o=>{const p=pos(o);
+      if(o.kind==="micro"){ctx.fillStyle=o.c;ctx.globalAlpha=.85;ctx.fillRect(p.x,p.y,o.s,o.s);ctx.globalAlpha=1;return}
+      ctx.font=`${o.s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";
+      if(o.kind==="fish"){ctx.save();ctx.translate(p.x,p.y);if(o.vx>0)ctx.scale(-1,1);ctx.fillText(o.e,0,0);ctx.restore()}
+      else{const age=(now-o.born)/o.life;ctx.globalAlpha=running?Math.max(.45,1-age*.5):1;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(o.a);ctx.fillText(o.e,0,0);ctx.restore();ctx.globalAlpha=1}
+    });
+    if(net.x>-50&&running){ctx.save();ctx.beginPath();ctx.arc(net.x,net.y,net.r,0,Math.PI*2);ctx.fillStyle="rgba(94,234,212,.1)";ctx.fill();ctx.clip();ctx.strokeStyle="rgba(94,234,212,.35)";ctx.lineWidth=1;
+      for(let i=-net.r;i<=net.r;i+=8){ctx.beginPath();ctx.moveTo(net.x+i,net.y-net.r);ctx.lineTo(net.x+i,net.y+net.r);ctx.moveTo(net.x-net.r,net.y+i);ctx.lineTo(net.x+net.r,net.y+i);ctx.stroke()}
+      ctx.restore();ctx.beginPath();ctx.arc(net.x,net.y,net.r,0,Math.PI*2);ctx.strokeStyle=net.on?"#5eead4":"rgba(94,234,212,.5)";ctx.lineWidth=3;ctx.shadowColor="#2dd4bf";ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0}
+    ctx.textBaseline="alphabetic";
+    floats.forEach(f=>{ctx.globalAlpha=1-f.t/1.4;ctx.fillStyle=f.col;ctx.font="800 14px Inter";ctx.textAlign="center";ctx.fillText(f.txt,f.x,f.y-f.t*40);ctx.globalAlpha=1});
+  }
+  function loop(ts){if(!visible){lastTs=0;return}const dt=lastTs?Math.min(.05,(ts-lastTs)/1000):0;lastTs=ts;step(dt,ts);draw(ts);requestAnimationFrame(loop)}
+  new IntersectionObserver(es=>{const v=es[0].isIntersecting;if(v&&!visible){visible=true;requestAnimationFrame(loop)}else visible=v}).observe(cv);
+  function pt(e){const r=cv.getBoundingClientRect();net.x=e.clientX-r.left;net.y=e.clientY-r.top}
+  cv.addEventListener("pointerdown",e=>{pt(e);net.on=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  cv.addEventListener("pointermove",e=>{pt(e);if(e.pointerType==="mouse")net.on=true});
+  cv.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")net.on=false});
+  cv.addEventListener("pointerleave",()=>{net.on=false;net.x=-99});
+  function start(){reset();running=true;lastSpawn=performance.now();ov.classList.add("hide");buzz(15)}
+  function end(){running=false;const micro=items.filter(i=>i.kind==="micro").length;
+    ov.innerHTML=`<div class="box"><h3>Time's up! 🌊</h3><p>You removed <b>${stats.p}</b> pieces of large plastic, but <b>${micro}</b> microplastics are still floating, and you caught <b>${stats.b}</b> animal${stats.b===1?"":"s"} as bycatch.</p><p>That's exactly why real cleanup is so hard, and why <b style="color:var(--teal-2)">preventing plastic from entering the ocean</b> matters most.</p><button class="btn rip" id="gameStart">Play again ↻</button></div>`;
+    ov.classList.remove("hide");document.getElementById("gameStart").onclick=start;bindRipples()}
+  document.getElementById("gameStart").onclick=start;
+  reset();
+})();
+
+/* ================= PLEDGE ================= */
+const ACTIONS=[
+ ["♻️ Ditch single-use plastics","Use a reusable water bottle, bag, straw and utensils."],
+ ["🚯 Never litter, especially near water","Trash on streets washes into storm drains, then rivers, then the ocean."],
+ ["🗑️ Recycle correctly","Rinse containers and follow your town's rules so plastic doesn't escape the system."],
+ ["🏖️ Join a beach, river or park cleanup","Remove trash before it reaches the gyres."],
+ ["🧴 Avoid microbeads & synthetic glitter","Check labels for polyethylene in face washes and toothpaste."],
+ ["👕 Choose natural fabrics / wash less","Synthetic clothes shed microfibers in the wash. Use full loads and a filter bag."],
+ ["🎣 Choose sustainable seafood","Support fisheries that prevent lost gear and ghost nets."],
+ ["📣 Spread the word & speak up","Share what you learned and support plastic-reduction laws and bag/bottle bans."]
+];
+const pledge=document.getElementById("pledge");
+ACTIONS.forEach(([t,d],i)=>pledge.insertAdjacentHTML("beforeend",`<label class="rip"><input type="checkbox" data-i="${i}"><span><b>${t}</b><br><small>${d}</small></span></label>`));
+function bubbleBurst(x,y,n=12){if(reduceMotion)return;for(let i=0;i<n;i++){const b=document.createElement("span");b.className="burst";const a=Math.random()*Math.PI*2,r=40+Math.random()*60,s=6+Math.random()*10;b.style.cssText=`left:${x}px;top:${y}px;width:${s}px;height:${s}px;--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r-40}px`;document.body.appendChild(b);setTimeout(()=>b.remove(),950)}}
+pledge.addEventListener("change",e=>{const boxes=[...pledge.querySelectorAll("input")];const n=boxes.filter(b=>b.checked).length;boxes.forEach(b=>b.closest("label").classList.toggle("done",b.checked));
+  document.getElementById("meterBar").style.width=(n/boxes.length*100)+"%";
+  document.getElementById("meterTxt").textContent=n===boxes.length?"🌊 All 8 pledged. The ocean thanks you!":`${n} of ${boxes.length} actions pledged`;
+  if(e.target.checked){const r=e.target.getBoundingClientRect();bubbleBurst(r.left+12,r.top+12,n===boxes.length?40:12);buzz(12)}});
+
+/* ================= QUIZ ================= */
+const QUIZ=[
+ {q:"Which direction do Northern Hemisphere gyres rotate?",o:["Clockwise","Counter-clockwise","They don't rotate"],a:0,f:"The Coriolis effect deflects water to the right in the Northern Hemisphere, so gyres spin clockwise."},
+ {q:"Which gyre contains the Great Pacific Garbage Patch?",o:["South Pacific Gyre","North Pacific Gyre","Indian Ocean Gyre"],a:1,f:"The GPGP sits in the North Pacific Gyre, between Hawaiʻi and California."},
+ {q:"What makes up the most MASS in the GPGP?",o:["Glass bottles","Microplastics","Abandoned fishing nets"],a:2,f:"Ghost nets and fishing gear make up roughly 46% or more of the mass. Microplastics are the most numerous pieces."},
+ {q:"What happens to plastic in sunlight over time?",o:["It biodegrades into soil","It photodegrades into smaller microplastics","It dissolves completely"],a:1,f:"UV light makes plastic brittle so it breaks into ever-smaller pieces, but it never truly biodegrades."},
+ {q:"Why can't nets simply remove microplastics?",o:["They're too small, and nets fine enough would also catch plankton","They sink immediately","They're magnetic"],a:0,f:"Microplastics are smaller than 5 mm and mixed into the water. Nets fine enough to catch them would scoop up plankton too."}
+];
+let qi=0,score=0,res=[];const quizEl=document.getElementById("quiz");
+function dots(){return `<div class="qdots">${QUIZ.map((_,i)=>`<i class="${res[i]===true?"ok":res[i]===false?"no":i===qi?"cur":""}"></i>`).join("")}</div>`}
+function renderQ(){
+  if(qi>=QUIZ.length){quizEl.innerHTML=`<div class="q" style="font-size:1.4rem">You scored ${score} / ${QUIZ.length} ${score===QUIZ.length?"🏆":"🌊"}</div>${dots()}<p style="color:var(--muted);margin-top:12px">${score===QUIZ.length?"Perfect! You're an ocean expert.":"Scroll back up to review, then try again!"}</p><button class="btn rip" id="retry">Try again ↻</button>`;document.getElementById("retry").onclick=()=>{qi=0;score=0;res=[];renderQ()};if(score===QUIZ.length){const r=quizEl.getBoundingClientRect();bubbleBurst(r.left+r.width/2,r.top+40,40)}bindRipples();return}
+  const Q=QUIZ[qi];
+  quizEl.innerHTML=`<div class="q">${qi+1}. ${Q.q}</div><div class="opts">${Q.o.map((o,i)=>`<button class="rip" data-i="${i}">${o}</button>`).join("")}</div><div class="fb"></div><div class="qnav">${dots()}<button class="btn rip next" style="visibility:hidden;padding:10px 20px;min-height:42px;font-size:.9rem">Next →</button></div>`;
+  quizEl.querySelectorAll(".opts button").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i;quizEl.querySelectorAll(".opts button").forEach((x,j)=>{x.disabled=true;if(j===Q.a)x.classList.add("right")});
+    const ok=i===Q.a;if(ok)score++;else b.classList.add("wrong");res[qi]=ok;buzz(ok?10:[20,40,20]);
+    quizEl.querySelector(".fb").textContent=(ok?"✅ Correct! ":"❌ Not quite. ")+Q.f;
+    quizEl.querySelector(".qdots").outerHTML=dots();
+    const nx=quizEl.querySelector(".next");nx.style.visibility="visible";nx.onclick=()=>{qi++;renderQ()};
+  });
+  bindRipples();
+}
+
+/* ================= SOURCES ================= */
+const SOURCES={
+ "Research sources":[
+  ["NOAA Office of Response and Restoration. \"How Big Is the Great Pacific Garbage Patch? Science vs. Myth.\"","https://response.restoration.noaa.gov/about/media/how-big-great-pacific-garbage-patch-science-vs-myth.html"],
+  ["NOAA Marine Debris Program. \"Garbage Patches.\"","https://marinedebris.noaa.gov/discover-issue/trash-talk/garbage-patches"],
+  ["NOAA Ocean Service. \"What is a gyre?\"","https://oceanservice.noaa.gov/facts/gyre.html"],
+  ["NOAA Ocean Service. \"Ocean Currents: Surface Ocean Currents\" (Education tutorial).","https://oceanservice.noaa.gov/education/tutorial_currents/04currents1.html"],
+  ["NOAA Ocean Service. \"What is the Great Pacific Garbage Patch?\"","https://oceanservice.noaa.gov/facts/garbagepatch.html"],
+  ["National Geographic Education. \"Great Pacific Garbage Patch.\"","https://education.nationalgeographic.org/resource/great-pacific-garbage-patch/"],
+  ["National Geographic Education. \"Ocean Gyre.\"","https://education.nationalgeographic.org/resource/ocean-gyre/"],
+  ["The Ocean Cleanup. \"The Great Pacific Garbage Patch.\"","https://theoceancleanup.com/great-pacific-garbage-patch/"],
+  ["The Ocean Cleanup. \"Oceans\" (System 03 cleanup technology).","https://theoceancleanup.com/oceans/"],
+  ["The Ocean Cleanup. \"Rivers\" (Interceptor solutions).","https://theoceancleanup.com/rivers/"],
+  ["Lebreton, L., et al. (2018). \"Evidence that the Great Pacific Garbage Patch is rapidly accumulating plastic.\" Scientific Reports, 8, 4666.","https://www.nature.com/articles/s41598-018-22939-w"],
+  ["NASA Scientific Visualization Studio. \"Garbage Patch Visualization Experiment.\"","https://svs.gsfc.nasa.gov/4174"],
+  ["U.S. EPA. \"Microplastics Research.\"","https://www.epa.gov/water-research/microplastics-research"],
+  ["Ocean Conservancy. \"International Coastal Cleanup.\"","https://oceanconservancy.org/trash-free-seas/international-coastal-cleanup/"]
+ ],
+ "Image credits (Wikimedia Commons)":[
+  ["NOAA. \"Oceanic gyres\" (public domain).","https://commons.wikimedia.org/wiki/File:Oceanic_gyres.png"],
+  ["NOAA Marine Debris Program. \"Pacific garbage patch map\" (public domain).","https://commons.wikimedia.org/wiki/File:Pacific-garbage-patch-map_2010_noaamdp.jpg"],
+  ["dronepicr. \"Microplastics in Mljet National Park in Croatia\" (CC BY 2.0).","https://commons.wikimedia.org/wiki/File:Microplastics_in_Mljet_National_Park_in_Croatia_(48738883061).jpg"],
+  ["NOAA. \"Marine debris on Hawaiian coast\" (public domain).","https://commons.wikimedia.org/wiki/File:Marine_debris_on_Hawaiian_coast.jpg"],
+  ["NOAA. \"Turtle entangled in marine debris (ghost net)\" (public domain).","https://commons.wikimedia.org/wiki/File:Turtle_entangled_in_marine_debris_(ghost_net).jpg"],
+  ["Duncan Wright / USFWS. \"Albatross chick plastic\" (public domain).","https://commons.wikimedia.org/wiki/File:Albatross_chick_plastic.jpg"],
+  ["Gordon T. Taylor / NOAA Corps Collection. \"Diatoms through the microscope\" (public domain).","https://commons.wikimedia.org/wiki/File:Diatoms_through_the_microscope.jpg"],
+  ["Muntaka Chasant. \"Plastic Pollution in Ghana\" (CC BY-SA 4.0).","https://commons.wikimedia.org/wiki/File:Plastic_Pollution_in_Ghana.jpg"]
+ ],
+ "Video credits (YouTube)":[
+  ["NASA SVS / World Economic Forum. \"NASA's Garbage Patch Visualization Experiment.\"","https://www.youtube.com/watch?v=oUKUP2s5_VY"],
+  ["Vox. \"Why 99% of ocean plastic pollution is 'missing'.\"","https://www.youtube.com/watch?v=fsjvwQclGLo"],
+  ["CNET. \"The Ocean Cleanup Captures Record Amount of Plastic From the Ocean.\"","https://www.youtube.com/watch?v=MJCenYekU7k"]
+ ],
+ "Tools":[
+  ["Globe built with D3.js and Natural Earth outlines (world-atlas, public domain); 3D waves built with Three.js.","https://github.com/topojson/world-atlas"]
+ ]
+};
+const srcHTML=Object.entries(SOURCES).map(([h,list])=>`<h4 class="srch">${h}</h4><ol class="srclist">${list.map(([t,u])=>`<li>${t} <a href="${u}" target="_blank" rel="noopener">${u}</a></li>`).join("")}</ol>`).join("");
+document.getElementById("srcMain").innerHTML=srcHTML;document.getElementById("srcModal").innerHTML=srcHTML;
+const dlg=document.getElementById("srcDialog");
+document.getElementById("openSrc").onclick=()=>{dlg.showModal();buzz()};
+document.getElementById("closeSrc").onclick=()=>dlg.close();
+dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
+
+/* ================= LIGHTBOX ================= */
+const lb=document.getElementById("lightbox");
+document.querySelectorAll("figure .imgbox img").forEach(img=>img.addEventListener("click",()=>{lb.querySelector("img").src=img.currentSrc||img.src;lb.querySelector("img").alt=img.alt;lb.classList.add("on")}));
+lb.onclick=()=>lb.classList.remove("on");addEventListener("keydown",e=>{if(e.key==="Escape")lb.classList.remove("on")});
+
+/* ================= TILT + RIPPLE ================= */
+function bindTilt(el){if(el._t)return;el._t=1;
+  el.addEventListener("pointermove",e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.classList.add("active");el.style.transform=`perspective(900px) rotateY(${x*12}deg) rotateX(${-y*12}deg) translateZ(6px)`;el.style.setProperty("--mx",(x+.5)*100+"%");el.style.setProperty("--my",(y+.5)*100+"%")});
+  el.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"){el.classList.add("active");el.style.transform="perspective(900px) scale(.97)"}});
+  const off=()=>{el.classList.remove("active");el.style.transform=""};el.addEventListener("pointerleave",off);el.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")setTimeout(off,180)});el.addEventListener("pointercancel",off)}
+function bindRipples(){document.querySelectorAll(".rip").forEach(el=>{if(el._r)return;el._r=1;el.addEventListener("pointerdown",e=>{const r=el.getBoundingClientRect(),s=Math.max(r.width,r.height),sp=document.createElement("span");sp.className="ripple";sp.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;el.appendChild(sp);setTimeout(()=>sp.remove(),650)})})}
+renderQ();
+if(!reduceMotion)document.querySelectorAll(".tilt").forEach(bindTilt);
+bindRipples();
+
+/* ================= SCROLL: progress, nav, depth, reveal ================= */
+const prog=document.getElementById("progress"),bg=document.getElementById("oceanBg"),rays=document.getElementById("rays");
+const gDepth=document.getElementById("gdepth"),gZone=document.getElementById("gzone"),gKnob=document.getElementById("gknob");
+const navEl=document.getElementById("navlinks"),navLinks=[...navEl.querySelectorAll("a")],secs=navLinks.map(a=>document.querySelector(a.getAttribute("href")));
+const depthCol=d3.interpolateRgbBasis(["#05223f","#041a33","#03122a","#020b18","#01050c"]);
+let lastIdx=-2,ticking=false;
+function onScroll(){
+  ticking=false;
+  const h=document.documentElement,p=Math.min(1,Math.max(0,h.scrollTop/(h.scrollHeight-h.clientHeight)));
+  prog.style.width=p*100+"%";bg.style.background=depthCol(p);rays.style.opacity=Math.max(0,1-p*4);
+  const d=Math.round(p*4600);gDepth.textContent=d.toLocaleString()+" m";gKnob.style.top=p*100+"%";
+  gZone.textContent=d<200?"Sunlight zone":d<1000?"Twilight zone":d<4000?"Midnight zone":"Abyssal zone";
+  let idx=-1;secs.forEach((s,i)=>{if(s&&s.getBoundingClientRect().top<180)idx=i});
+  if(idx!==lastIdx){lastIdx=idx;navLinks.forEach((a,i)=>a.classList.toggle("active",i===idx));if(idx>=0){const a=navLinks[idx];navEl.scrollTo({left:a.offsetLeft-navEl.clientWidth/2+a.offsetWidth/2,behavior:"smooth"})}}
+}
+addEventListener("scroll",()=>{if(!ticking){ticking=true;requestAnimationFrame(onScroll)}},{passive:true});onScroll();
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.1});
+document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.querySelectorAll(".bar i").forEach(i=>i.style.width=i.dataset.w+"%");cio.disconnect()}}),{threshold:.3});
+cio.observe(document.getElementById("compare"));
+</script>
+</body>
+</html>
